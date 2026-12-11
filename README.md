@@ -37,20 +37,33 @@ stehen im Konstruktor von `Painter`.
 
 | Element | macOS-Standard | Mit dem Plugin |
 |---|---|---|
-| Buttons | graue, gewölbte Mac-Buttons | flach, abgerundet, `#2A2A2A`, beim Überfahren `#323232`, gedrückt `#404040` |
-| Standard-Button (OK, Finish) | blau | orange `#FF9800`, dunkle Schrift |
-| Eingabefelder | Kasten mit Rahmen | Fläche `#2A2A2A` mit Linie unten, im Fokus orange |
+| Buttons | graue, gewölbte Mac-Buttons | flach, 30 pt hoch, `#2A2A2A`, Beschriftung **fett in Großbuchstaben**, grau `#727272` |
+| Buttons beim Überfahren | – | Schrift sofort weiß, die Fläche blendet kurz danach weich auf `#3A3A3A` |
+| Standard-Button (OK, Finish) | blau | etwas heller `#323232`, weiße Schrift |
+| Eingabefelder | Kasten mit Rahmen | Fläche wie der Hintergrund, dünner runder Rahmen `#3F3F3F`, im Fokus 2 pt orange |
 | Checkboxen, Radios | systemblau | orange, Rahmen `#616161` |
-| Auswahllisten (Combo) | grauer Mac-Knopf | flach wie Buttons, Pfeil rechts |
-| Fokus | blauer Ring | oranger Rahmen bzw. orange Linie |
+| Auswahllisten (Combo) | grauer Mac-Knopf | wie Eingabefelder: runder Rahmen, Pfeil rechts |
+| Fokus | blauer Ring | oranger Rahmen |
 
 Technik: SWT schickt auf macOS das Paint-Ereignis erst, nachdem das native Element gezeichnet ist.
 Das Plugin malt dann flach darüber. Bedienung, Tastatur und Bedienungshilfen bleiben die nativen.
 Gemalt wird nur auf dunklem Hintergrund und nur unter macOS. Mehrzeilige Checkboxen,
 Checkboxen mit Bild, Suchfelder, mehrzeilige Felder und editierbare Combos bleiben nativ.
 
+Damit die höheren Buttons nichts quetschen, wird ein Dialog beim Öffnen bei Bedarf etwas höher.
+
 Abschalten: Eclipse mit `-vmargs -Dde.devprojekte.eclipsestyle.controls=false` starten.
 Code: `src/de/devprojekte/eclipsestyle/MaterialControls.java`.
+
+### Schrift Noto Sans
+
+Die Oberfläche (Views, Bäume, Tabs, Dialoge, Buttons, Felder) nutzt **Noto Sans**. Die Schrift liegt im
+Plugin (`fonts/Noto_Sans`, SIL Open Font License 1.1) und wird nur für Eclipse geladen, nicht im System
+installiert. Editoren, Konsole und Terminal behalten ihre Schrift mit gleich breiten Zeichen.
+Ins Plugin kommen nur die sechs benötigten Schnitte (Regular, Italic, Medium, SemiBold, Bold, BoldItalic).
+
+Abschalten: `-vmargs -Dde.devprojekte.eclipsestyle.font=false`.
+Code: `src/de/devprojekte/eclipsestyle/NotoSans.java`.
 
 ### Icons wie in IntelliJ
 
@@ -155,7 +168,9 @@ eclipse_style_extention/
 ├── src/de/devprojekte/eclipsestyle/
 │   ├── AccentGlow.java       zufällige Akzentfarbe mit Verlauf (läuft beim Start)
 │   ├── MaterialControls.java flache Buttons, Checkboxen, Felder im Material-Stil
+│   ├── NotoSans.java         lädt Noto Sans und setzt sie als Schrift der Oberfläche
 │   └── FolderIcons.java      tauscht Ordner-, Datei- und ABAP-Icons gegen die aus icons/
+├── fonts/Noto_Sans/          Schrift Noto Sans mit Lizenz (OFL.txt)
 ├── icons/                    eigene Icons im IntelliJ-Stil (16 px und @2x), erzeugt von tools/IconGen.java
 ├── tools/
 │   ├── merge_prefs.py        lässt unsere Farben gegen JDT, SAP ADT & Co. gewinnen

@@ -10,18 +10,27 @@
 package de.devprojekte.eclipsestyle;
 
 import org.eclipse.swt.SWT;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
 import org.eclipse.swt.graphics.Color;
+import org.eclipse.swt.graphics.Font;
+import org.eclipse.swt.graphics.FontData;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.widgets.Combo;
+import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Listener;
+import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 /**
@@ -42,33 +51,52 @@ import org.eclipse.swt.widgets.Text;
 final class MaterialControls {
     private static final String STATE_KEY = "de.devprojekte.eclipsestyle.material";
 
-    /** Farben aus der Material-Darker-Palette, siehe css/darker-ui.css. */
-    private final Color button;
-    private final Color buttonHover;
+    /** Hoehe der Buttons in Punkten, wie bei IntelliJ Material (macOS: ca. 21). */
+    private static final int BUTTON_HEIGHT = 30;
+    /** Hover: erst wird die Schrift hell, nach dieser Pause blendet die Flaeche ueber. */
+    private static final int HOVER_DELAY_MS = 70;
+    private static final int HOVER_FADE_MS = 160;
+    private static final int FRAME_MS = 16;
+
+    /** Farben wie IntelliJ Material Darker (aus Bildschirmfotos gemessen). */
+    private static final RGB BUTTON = new RGB(0x2A, 0x2A, 0x2A);
+    private static final RGB BUTTON_DEFAULT = new RGB(0x32, 0x32, 0x32);
+    private static final RGB BUTTON_HOVER = new RGB(0x3A, 0x3A, 0x3A);
+    private static final RGB BUTTON_TEXT = new RGB(0x72, 0x72, 0x72);
+    private static final RGB BUTTON_TEXT_HOT = new RGB(0xFF, 0xFF, 0xFF);
+
     private final Color buttonPressed;
+    private final Color buttonShadow;
     private final Color accent;
     private final Color onAccent;
     private final Color text;
     private final Color textDisabled;
     private final Color outline;
-    private final Color underline;
+    private final Color border;
+    /** Fette Variante je Schrift fuer die Button-Beschriftung. */
+    private final Map<FontData, Font> boldFonts = new HashMap<>();
+    private final Display display;
 
     /** Zustand pro Element, den macOS nicht verraet. */
     private static final class State {
         boolean hover;
         boolean pressed;
+        /** 0 = normal, 1 = Hover-Flaeche ganz eingeblendet. */
+        double fade;
+        /** Zaehlt hoch, damit alte Animationsschritte nach Richtungswechsel verfallen. */
+        int animation;
     }
 
     private MaterialControls(Display display) {
-        button = new Color(display, 0x2A, 0x2A, 0x2A);
-        buttonHover = new Color(display, 0x32, 0x32, 0x32);
-        buttonPressed = new Color(display, 0x40, 0x40, 0x40);
+        this.display = display;
+        buttonPressed = new Color(display, 0x44, 0x44, 0x44);
+        buttonShadow = new Color(display, 0x1D, 0x1D, 0x1D);
         accent = new Color(display, 0xFF, 0x98, 0x00);
         onAccent = new Color(display, 0x21, 0x21, 0x21);
         text = new Color(display, 0xB0, 0xBE, 0xC5);
-        textDisabled = new Color(display, 0x61, 0x61, 0x61);
+        textDisabled = new Color(display, 0x4D, 0x4D, 0x4D);
         outline = new Color(display, 0x61, 0x61, 0x61);
-        underline = new Color(display, 0x47, 0x47, 0x47);
+        border = new Color(display, 0x3F, 0x3F, 0x3F);
     }
 
     /** Im UI-Thread aufrufen. */
@@ -81,6 +109,53 @@ final class MaterialControls {
         // Jedes Element wird beim ersten Zeichnen eingerichtet. So werden auch Dialoge
         // und Wizard-Seiten erfasst, die erst spaeter entstehen.
         display.addFilter(SWT.Paint, controls::firstPaint);
+        // Bevor ein Dialog sichtbar wird: Buttons auf IntelliJ-Hoehe bringen und den
+        // Dialog so weit vergroessern, dass dadurch nichts gequetscht wird.
+        display.addFilter(SWT.Show, e -> {
+            if (e.widget instanceof Shell shell) {
+                controls.raiseButtons(shell);
+            }
+        });
+    }
+
+    private void raiseButtons(Shell shell) {
+        if (shell.isDisposed() || !isDark(shell.getBackground())) {
+            return;
+        }
+        boolean[] changed = { false };
+        forEachButton(shell, b -> changed[0] |= raise(b));
+        if (!changed[0]) {
+            return;
+        }
+        Point size = shell.getSize();
+        shell.layout(true, true);
+        Point wanted = shell.computeSize(size.x, SWT.DEFAULT);
+        if (wanted.y > size.y && wanted.y - size.y < 200) {
+            shell.setSize(size.x, wanted.y);
+        }
+    }
+
+    private static void forEachButton(Composite parent, java.util.function.Consumer<Button> action) {
+        for (Control child : parent.getChildren()) {
+            if (child instanceof Button b) {
+                action.accept(b);
+            } else if (child instanceof Composite c) {
+                forEachButton(c, action);
+            }
+        }
+    }
+
+    /** Push-Buttons mit Text auf IntelliJ-Hoehe bringen (nur bei GridLayout). */
+    private static boolean raise(Button b) {
+        if ((b.getStyle() & (SWT.PUSH | SWT.TOGGLE)) == 0 || b.getText().isEmpty()
+                || !(b.getLayoutData() instanceof GridData data) || !isDark(b.getParent().getBackground())) {
+            return false;
+        }
+        if (data.heightHint != SWT.DEFAULT && data.heightHint >= BUTTON_HEIGHT) {
+            return false;
+        }
+        data.heightHint = BUTTON_HEIGHT;
+        return true;
     }
 
     private void firstPaint(Event event) {
@@ -101,15 +176,32 @@ final class MaterialControls {
         Listener repaint = e -> control.redraw();
         control.addListener(SWT.FocusIn, repaint);
         control.addListener(SWT.FocusOut, repaint);
+        if (kind == Kind.PUSH && raise((Button) control)) {
+            // Erst spaeter entstandene Buttons (z. B. auf der naechsten Wizard-Seite)
+            control.getDisplay().asyncExec(() -> {
+                if (!control.isDisposed()) {
+                    control.requestLayout();
+                }
+            });
+        }
+        if (kind == Kind.TEXT) {
+            matchBackground((Text) control);
+        }
         if (kind == Kind.PUSH || kind == Kind.COMBO) {
             control.addListener(SWT.MouseEnter, e -> {
                 state.hover = true;
-                control.redraw();
+                control.redraw(); // Schrift sofort hell
+                if (kind == Kind.PUSH) {
+                    animate(control, state, 1, HOVER_DELAY_MS);
+                }
             });
             control.addListener(SWT.MouseExit, e -> {
                 state.hover = false;
                 state.pressed = false;
                 control.redraw();
+                if (kind == Kind.PUSH) {
+                    animate(control, state, 0, 0);
+                }
             });
             control.addListener(SWT.MouseDown, e -> {
                 state.pressed = e.button == 1;
@@ -136,6 +228,24 @@ final class MaterialControls {
             }
         });
         control.redraw(); // das laufende Zeichnen kam noch ohne uns
+    }
+
+    /** Hover-Flaeche weich ein- bzw. ausblenden. */
+    private static void animate(Control control, State state, double target, int delay) {
+        int run = ++state.animation;
+        double step = (double) FRAME_MS / HOVER_FADE_MS;
+        Runnable[] tick = new Runnable[1];
+        tick[0] = () -> {
+            if (control.isDisposed() || run != state.animation) {
+                return;
+            }
+            state.fade = target > state.fade ? Math.min(target, state.fade + step) : Math.max(target, state.fade - step);
+            control.redraw();
+            if (state.fade != target) {
+                control.getDisplay().timerExec(FRAME_MS, tick[0]);
+            }
+        };
+        control.getDisplay().timerExec(Math.max(delay, 1), tick[0]);
     }
 
     private enum Kind {
@@ -168,53 +278,69 @@ final class MaterialControls {
 
     // ---------------------------------------------------------------- Zeichnen
 
+    /**
+     * Flacher Button wie IntelliJ Material: Flaeche fast so hoch wie das Element,
+     * Beschriftung fett in Grossbuchstaben, grau; beim Hover sofort weiss, die
+     * Flaeche blendet kurz danach heller. Der Standard-Button ist heller mit
+     * weisser Schrift.
+     */
     private void paintPush(Button b, State state, GC gc) {
         Point size = b.getSize();
         gc.setAntialias(SWT.ON);
+        gc.setTextAntialias(SWT.ON);
         clear(b, gc, size);
         boolean enabled = b.isEnabled();
         boolean isDefault = enabled && b.getShell().getDefaultButton() == b;
         boolean toggled = (b.getStyle() & SWT.TOGGLE) != 0 && b.getSelection();
-        Color fill;
-        if (isDefault) {
-            fill = accent;
-        } else if (state.pressed || toggled) {
-            fill = buttonPressed;
-        } else if (state.hover && enabled) {
-            fill = buttonHover;
-        } else {
-            fill = button;
-        }
-        // macOS-Buttons haben oben/unten etwas Luft fuer Schatten; die bleibt frei.
-        Rectangle r = new Rectangle(2, 3, size.x - 4, size.y - 6);
+
+        RGB base = isDefault ? BUTTON_DEFAULT : BUTTON;
+        Color fill = state.pressed || toggled ? buttonPressed
+                : new Color(mix(base, BUTTON_HOVER, enabled ? state.fade : 0));
+        // Unten 1 pt dunkler Schatten wie im Vorbild; links/rechts 1 pt Luft.
+        int h = size.y - 2;
+        gc.setBackground(buttonShadow);
+        gc.fillRoundRectangle(1, 1, size.x - 2, h + 1, 6, 6);
         gc.setBackground(fill);
-        gc.fillRoundRectangle(r.x, r.y, r.width, r.height, 8, 8);
-        if (b.isFocusControl() && !isDefault) {
+        gc.fillRoundRectangle(1, 0, size.x - 2, h, 6, 6);
+        if (b.isFocusControl() && enabled) {
             gc.setForeground(accent);
-            gc.drawRoundRectangle(r.x, r.y, r.width - 1, r.height - 1, 8, 8);
-        } else if (isDefault && state.pressed) {
-            gc.setAlpha(60);
-            gc.setBackground(onAccent);
-            gc.fillRoundRectangle(r.x, r.y, r.width, r.height, 8, 8);
-            gc.setAlpha(255);
+            gc.drawRoundRectangle(1, 0, size.x - 3, h - 1, 6, 6);
         }
 
-        Color fg = !enabled ? textDisabled : isDefault ? onAccent : text;
-        String label = b.getText();
+        RGB fgRgb = !enabled ? textDisabled.getRGB()
+                : state.hover || state.pressed || isDefault ? BUTTON_TEXT_HOT : BUTTON_TEXT;
+        String label = b.getText().toUpperCase(Locale.ROOT);
         Image image = b.getImage();
         int flags = SWT.DRAW_MNEMONIC | SWT.DRAW_TRANSPARENT;
+        Font previous = gc.getFont();
+        gc.setFont(bold(b.getFont()));
         Point ts = label.isEmpty() ? new Point(0, 0) : gc.textExtent(label, flags);
         int gap = image != null && !label.isEmpty() ? 4 : 0;
         int iw = image != null ? image.getBounds().width : 0;
         int ih = image != null ? image.getBounds().height : 0;
         int x = (size.x - (iw + gap + ts.x)) / 2;
         if (image != null) {
-            gc.drawImage(image, x, (size.y - ih) / 2);
+            gc.drawImage(image, x, (h - ih) / 2);
         }
         if (!label.isEmpty()) {
-            gc.setForeground(fg);
-            gc.drawText(label, x + iw + gap, (size.y - ts.y) / 2, flags);
+            gc.setForeground(new Color(fgRgb));
+            gc.drawText(label, x + iw + gap, (h - ts.y) / 2, flags);
         }
+        gc.setFont(previous);
+    }
+
+    private Font bold(Font font) {
+        FontData data = font.getFontData()[0];
+        return boldFonts.computeIfAbsent(data, d -> {
+            FontData copy = new FontData(d.getName(), d.getHeight(), SWT.BOLD);
+            return new Font(display, copy);
+        });
+    }
+
+    private static RGB mix(RGB a, RGB b, double t) {
+        return new RGB((int) Math.round(a.red + (b.red - a.red) * t),
+                (int) Math.round(a.green + (b.green - a.green) * t),
+                (int) Math.round(a.blue + (b.blue - a.blue) * t));
     }
 
     private void paintCheck(Button b, GC gc) {
@@ -265,17 +391,13 @@ final class MaterialControls {
         }
     }
 
+    /** Auswahlliste wie ein Eingabefeld: duenner runder Rahmen, Pfeil rechts, Fokus orange. */
     private void paintCombo(Combo c, State state, GC gc) {
         Point size = c.getSize();
         gc.setAntialias(SWT.ON);
         clear(c, gc, size);
         boolean enabled = c.isEnabled();
-        gc.setBackground(state.hover && enabled ? buttonHover : button);
-        gc.fillRoundRectangle(1, 2, size.x - 2, size.y - 4, 8, 8);
-        if (c.isFocusControl()) {
-            gc.setForeground(accent);
-            gc.drawRoundRectangle(1, 2, size.x - 3, size.y - 5, 8, 8);
-        }
+        frame(gc, size, 1, c.isFocusControl() && enabled, state.hover && enabled);
         Color fg = enabled ? foreground(c) : textDisabled;
         gc.setForeground(fg);
         String value = c.getText();
@@ -285,23 +407,48 @@ final class MaterialControls {
         gc.setClipping((Rectangle) null);
         int cx = size.x - 14;
         int cy = size.y / 2;
-        gc.setLineWidth(2);
-        gc.drawPolyline(new int[] { cx - 4, cy - 2, cx, cy + 2, cx + 4, cy - 2 });
+        gc.setForeground(enabled ? text : textDisabled);
         gc.setLineWidth(1);
+        gc.drawPolyline(new int[] { cx - 4, cy - 2, cx, cy + 2, cx + 4, cy - 2 });
     }
 
-    /** Statt Kasten nur eine Linie unten, im Fokus in der Akzentfarbe (Material-Stil). */
+    /** Eingabefeld wie IntelliJ: duenner runder Rahmen, im Fokus 2 pt in der Akzentfarbe. */
     private void paintText(Text t, GC gc) {
         Point size = t.getSize();
-        // Den nativen Rahmen mit der Feldfarbe uebermalen; der Text liegt innen.
-        gc.setForeground(t.getBackground());
-        gc.setLineWidth(3);
-        gc.drawRectangle(1, 1, size.x - 3, size.y - 3);
-        gc.setLineWidth(1);
+        gc.setAntialias(SWT.ON);
+        matchBackground(t);
+        // Den nativen Kasten (liegt ca. 2 px innen) samt Ecken mit dem Hintergrund zudecken.
+        // Der native Rahmen bleibt aktiv, weil er den Innenabstand des Textes vorgibt.
+        int band = 3;
+        gc.setBackground(t.getParent().getBackground());
+        gc.fillRectangle(0, 0, size.x, band);
+        gc.fillRectangle(0, size.y - band, size.x, band);
+        gc.fillRectangle(0, 0, band, size.y);
+        gc.fillRectangle(size.x - band, 0, band, size.y);
         boolean focus = t.isFocusControl() && t.getEditable() && t.isEnabled();
-        int thickness = focus ? 2 : 1;
-        gc.setBackground(focus ? accent : underline);
-        gc.fillRectangle(0, size.y - thickness, size.x, thickness);
+        frame(gc, size, 0, focus, false);
+    }
+
+    /** Runder Rahmen um ein Feld; inset = Abstand oben/unten. */
+    private void frame(GC gc, Point size, int inset, boolean focus, boolean hover) {
+        int arc = 8;
+        if (focus) {
+            gc.setForeground(accent);
+            gc.setLineWidth(2);
+            gc.drawRoundRectangle(1, inset + 1, size.x - 2, size.y - 2 * inset - 2, arc, arc);
+            gc.setLineWidth(1);
+        } else {
+            gc.setForeground(hover ? outline : border);
+            gc.drawRoundRectangle(0, inset, size.x - 1, size.y - 2 * inset - 1, arc, arc);
+        }
+    }
+
+    /** Feld hat dieselbe Farbe wie sein Hintergrund (wie bei IntelliJ), nur der Rahmen hebt es ab. */
+    private static void matchBackground(Text t) {
+        Color parent = t.getParent().getBackground();
+        if (t.getEditable() && !parent.equals(t.getBackground())) {
+            t.setBackground(parent);
+        }
     }
 
     // ---------------------------------------------------------------- Hilfen

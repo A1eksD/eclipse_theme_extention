@@ -306,6 +306,32 @@ CTabItem.busy {
 }
 
 
+/* Schrift der Oberflaeche: Noto Sans (liegt im Plugin, fonts/Noto_Sans, OFL 1.1).
+   Geladen wird sie von src/.../NotoSans.java. Editoren, Konsole und Terminal
+   (StyledText, Canvas) sind bewusst nicht dabei und behalten ihre Schrift. */
+Shell,
+Label,
+CLabel,
+Button,
+Text,
+Combo,
+CCombo,
+List,
+Spinner,
+Link,
+Group,
+Tree,
+Table,
+DateTime,
+ToolBar,
+CTabFolder,
+.MPartStack,
+.MPartStack Tree,
+.MPartStack Table {
+    font-family: 'Noto Sans';
+}
+
+
 /* Baeume und Tabellen in Views: Schrift wie IntelliJ (13 statt der kleinen
    macOS-Schrift von Eclipse), passend zu den Icons. */
 .MPartStack Tree,

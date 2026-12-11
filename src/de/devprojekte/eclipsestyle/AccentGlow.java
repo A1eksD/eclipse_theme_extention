@@ -77,6 +77,10 @@ public final class AccentGlow implements IStartup {
             if (!Painter.isDarkTheme()) {
                 return;
             }
+            // Zuerst: wendet das CSS neu an, das muss vor dem Verlauf passieren.
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.font"))) {
+                NotoSans.install(display);
+            }
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.controls"))) {
                 MaterialControls.install(display);
             }

@@ -60,7 +60,8 @@ CP=""
 for b in org.eclipse.swt org.eclipse.swt.cocoa.macosx.aarch64 org.eclipse.swt.cocoa.macosx.x86_64 \
          org.eclipse.swt.gtk.linux.x86_64 org.eclipse.swt.win32.win32.x86_64 \
          org.eclipse.ui.workbench org.eclipse.jface org.eclipse.core.commands org.eclipse.equinox.common org.eclipse.core.runtime \
-         org.eclipse.equinox.preferences org.eclipse.core.jobs org.eclipse.osgi; do
+         org.eclipse.equinox.preferences org.eclipse.core.jobs org.eclipse.osgi \
+         org.eclipse.e4.ui.css.swt.theme org.eclipse.e4.ui.css.core; do
   J=$(ls -d "$ECLIPSE_HOME"/plugins/${b}_[0-9]* 2>/dev/null | tail -1)
   [ -n "$J" ] && CP="$CP:$J"
 done
@@ -71,7 +72,11 @@ VERSION=$(sed -n 's/^Bundle-Version: *//p' META-INF/MANIFEST.MF | tr -d '\r')
 NAME="de.devprojekte.eclipsestyle_${VERSION}.jar"
 mkdir -p dist
 rm -f dist/*.jar
-jar --create --file "dist/$NAME" --manifest META-INF/MANIFEST.MF plugin.xml LICENSE THIRD-PARTY-NOTICES.md theme icons -C bin .
+jar --create --file "dist/$NAME" --manifest META-INF/MANIFEST.MF plugin.xml LICENSE THIRD-PARTY-NOTICES.md theme icons \
+  fonts/Noto_Sans/OFL.txt \
+  fonts/Noto_Sans/static/NotoSans-Regular.ttf fonts/Noto_Sans/static/NotoSans-Italic.ttf \
+  fonts/Noto_Sans/static/NotoSans-Medium.ttf fonts/Noto_Sans/static/NotoSans-SemiBold.ttf \
+  fonts/Noto_Sans/static/NotoSans-Bold.ttf fonts/Noto_Sans/static/NotoSans-BoldItalic.ttf -C bin .
 echo "Gebaut: dist/$NAME"
 
 if [ "$1" = install ]; then

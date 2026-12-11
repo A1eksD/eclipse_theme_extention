@@ -1,8 +1,16 @@
-# Hinweise zu Vorbildern und Marken
+# Hinweise zu Vorbildern, Schriften und Marken
 
-Dieses Projekt enthält keine Dateien, Grafiken oder Quelltexte anderer Projekte.
+Außer der Schrift Noto Sans (siehe unten) enthält dieses Projekt keine Dateien, Grafiken oder
+Quelltexte anderer Projekte.
 Alle Icons in `icons/` zeichnet `tools/IconGen.java` aus einfachen Grundformen.
 Die folgenden Projekte dienten als Vorbild für Optik und Farben.
+
+## Noto Sans (mitgeliefert)
+
+Ordner `fonts/Noto_Sans`: Copyright 2022 The Noto Project Authors
+(https://github.com/notofonts/latin-greek-cyrillic). Die Schrift steht unter der
+SIL Open Font License 1.1; der vollständige Lizenztext liegt in `fonts/Noto_Sans/OFL.txt`
+und wird mit dem Plugin ausgeliefert. Die Schriftdateien sind unverändert.
 
 ## IntelliJ Platform Icons (New UI)
 
