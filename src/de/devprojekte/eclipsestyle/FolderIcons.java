@@ -33,6 +33,8 @@ import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Item;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableItem;
+import org.eclipse.swt.custom.CTabFolder;
+import org.eclipse.swt.custom.CTabItem;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeItem;
 import org.osgi.framework.Bundle;
@@ -278,7 +280,9 @@ final class FolderIcons {
 
     /** Beim Zeichnen eines Baums/einer Tabelle kurz danach dessen Eintraege pruefen. */
     private void onPaint(Event event) {
-        if ((event.widget instanceof Tree || event.widget instanceof Table) && pending.add((Control) event.widget)) {
+        // Auch Tab-Leisten: Editor-Tabs zeigen das Icon der geoeffneten Datei.
+        if ((event.widget instanceof Tree || event.widget instanceof Table || event.widget instanceof CTabFolder)
+                && pending.add((Control) event.widget)) {
             Control control = (Control) event.widget;
             display.timerExec(120, () -> {
                 pending.remove(control);
@@ -290,7 +294,7 @@ final class FolderIcons {
     }
 
     private void scanAll(Control control) {
-        if (control instanceof Tree || control instanceof Table) {
+        if (control instanceof Tree || control instanceof Table || control instanceof CTabFolder) {
             scan(control);
         } else if (control instanceof org.eclipse.swt.widgets.Composite composite) {
             for (Control child : composite.getChildren()) {
@@ -305,6 +309,11 @@ final class FolderIcons {
         if (control instanceof Tree tree) {
             for (TreeItem item : tree.getItems()) {
                 changed |= scanTree(item, budget);
+            }
+        } else if (control instanceof CTabFolder folder) {
+            for (CTabItem item : folder.getItems()) {
+                changed |= check(item);
+                changed |= byExtension(item);
             }
         } else if (control instanceof Table table) {
             int top = table.getTopIndex();
@@ -396,7 +405,7 @@ final class FolderIcons {
         if (!file) {
             return false;
         }
-        String name = artFor(item.getText());
+        String name = artFor(label(item));
         if (name == null || !art.containsKey(name)) {
             return false;
         }
@@ -406,12 +415,27 @@ final class FolderIcons {
             return false;
         }
         own.put(ours, Boolean.TRUE);
-        if (item instanceof TreeItem t) {
+        if (item instanceof CTabItem t) {
+            t.setImage(ours);
+        } else if (item instanceof TreeItem t) {
             t.setImage(ours);
         } else if (item instanceof TableItem t) {
             t.setImage(ours);
         }
         return true;
+    }
+
+    /** Beschriftung; bei gekuerzten Editor-Tabs ("Langer Na...") der Dateiname aus dem Tooltip. */
+    private static String label(Item item) {
+        if (item instanceof CTabItem tab) {
+            String tip = tab.getToolTipText();
+            if (tip != null && !tip.isBlank()) {
+                String path = tip.strip().split("\\R", 2)[0];
+                int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+                return path.substring(slash + 1);
+            }
+        }
+        return item.getText();
     }
 
     private static boolean isLeaf(Item item) {
