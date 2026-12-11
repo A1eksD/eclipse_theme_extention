@@ -1,42 +1,41 @@
-# Hinweise zu Vorbildern, Schriften und Marken
+# Notices on inspirations, fonts and trademarks
 
-Außer der Schrift Noto Sans (siehe unten) enthält dieses Projekt keine Dateien, Grafiken oder
-Quelltexte anderer Projekte.
-Alle Icons in `icons/` zeichnet `tools/IconGen.java` aus einfachen Grundformen.
-Die folgenden Projekte dienten als Vorbild für Optik und Farben.
+Apart from the Noto Sans font (see below), this project contains no files, graphics or source code
+from other projects. All icons in `icons/` are drawn by `tools/IconGen.java` from simple basic shapes.
+The following projects served as inspiration for look and colors.
 
-## Noto Sans (mitgeliefert)
+## Noto Sans (bundled)
 
-Ordner `fonts/Noto_Sans`: Copyright 2022 The Noto Project Authors
-(https://github.com/notofonts/latin-greek-cyrillic). Die Schrift steht unter der
-SIL Open Font License 1.1; der vollständige Lizenztext liegt in `fonts/Noto_Sans/OFL.txt`
-und wird mit dem Plugin ausgeliefert. Die Schriftdateien sind unverändert.
+Folder `fonts/Noto_Sans`: Copyright 2022 The Noto Project Authors
+(https://github.com/notofonts/latin-greek-cyrillic). The font is licensed under the
+SIL Open Font License 1.1; the full license text is in `fonts/Noto_Sans/OFL.txt`
+and is shipped with the plugin. The font files are unmodified.
 
 ## IntelliJ Platform Icons (New UI)
 
-Stil (flache Formen, dünne helle Kontur) und Farbwerte der Icons orientieren sich an den
-Icons der IntelliJ Platform. Diese sind laut ihren Dateien unter der Apache License 2.0
-veröffentlicht: Copyright 2000–2022 JetBrains s.r.o. und Mitwirkende,
-https://github.com/JetBrains/intellij-community (Ordner `platform/icons`),
-Lizenztext: https://www.apache.org/licenses/LICENSE-2.0
+The style (flat shapes, thin light outline) and the color values of the icons are modeled after
+the icons of the IntelliJ Platform. According to their files, these are published under the
+Apache License 2.0: Copyright 2000–2022 JetBrains s.r.o. and contributors,
+https://github.com/JetBrains/intellij-community (folder `platform/icons`),
+license text: https://www.apache.org/licenses/LICENSE-2.0
 
-Die Icons dieses Projekts sind eigene Zeichnungen und keine Kopien oder Ableitungen dieser
-Dateien. Der Hinweis steht hier, weil die Gestaltung sich bewusst daran anlehnt.
+The icons of this project are original drawings, not copies or derivatives of those files.
+This notice is included because the design deliberately follows them.
 
 ## Material Theme
 
-Die Farbpalette von Editor und Oberfläche orientiert sich an der Variante
-„Material Darker“ des Material-Theme-Projekts (MIT-Lizenz).
+The color palette of the editor and the user interface is modeled after the
+"Material Darker" variant of the Material Theme project (MIT License).
 
-## Marken
+## Trademarks
 
-- JetBrains, IntelliJ und IntelliJ IDEA sind Marken der JetBrains s.r.o.
-- Eclipse ist eine Marke der Eclipse Foundation, Inc.
-- SAP und ABAP sind Marken der SAP SE.
+- JetBrains, IntelliJ and IntelliJ IDEA are trademarks of JetBrains s.r.o.
+- Eclipse is a trademark of the Eclipse Foundation, Inc.
+- SAP and ABAP are trademarks of SAP SE.
 
-Dieses Projekt ist mit keiner dieser Firmen oder Organisationen verbunden und wird von
-keiner unterstützt. Die Namen werden nur genannt, um zu beschreiben, womit das Plugin
-zusammenarbeitet oder woran sich die Optik orientiert.
+This project is not affiliated with, endorsed or sponsored by any of these companies or
+organizations. The names are used only to describe what the plugin works with or what its
+look is modeled after.
 
-Das Plugin liefert keine Icons oder Dateien von Eclipse oder SAP mit. Es liest die
-Original-Icons nur zur Laufzeit aus der installierten Eclipse-Umgebung, um sie zu erkennen.
+The plugin does not ship any icons or files from Eclipse or SAP. It only reads the original
+icons at runtime from the installed Eclipse environment in order to recognize them.
