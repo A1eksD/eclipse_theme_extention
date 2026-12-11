@@ -22,6 +22,7 @@ import java.util.Set;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.CCombo;
+import org.eclipse.swt.custom.CLabel;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.graphics.Image;
@@ -99,6 +100,9 @@ public final class AccentGlow implements IStartup {
         private static final String CSS_CLASS_KEY = "org.eclipse.e4.ui.css.CssClassName";
         private static final String CSS_ENGINE_KEY = "org.eclipse.e4.ui.css.core.engine";
         private static final String MAIN_TOOLBAR_ID = "org-eclipse-ui-main-toolbar";
+        /** Untere Leiste (Statuszeile) und rechte Randleiste: dort liegt die zweite Farbe. */
+        private static final String STATUS_TRIM_ID = "org-eclipse-ui-trim-status";
+        private static final String RIGHT_TRIM_ID = "org-eclipse-ui-trim-vertical2";
         private static final String EDITOR_AREA_ID = "org-eclipse-ui-editorss";
 
         /** Ausgangsfarben aus css/darker-ui.css: obere Leiste und Seitenleiste. */
@@ -108,6 +112,8 @@ public final class AccentGlow implements IStartup {
         private final Display display;
         private final RGB tint;
         private final RGB tintHot;
+        /** Zweite Farbe fuer die Ecke unten rechts, passend zur ersten. */
+        private final RGB tint2;
         private final Set<String> styledStackIds = new HashSet<>();
         private final Map<Control, Applied> applied = new IdentityHashMap<>();
         private final Set<Control> tinted = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
@@ -118,14 +124,18 @@ public final class AccentGlow implements IStartup {
         private record Applied(Image image, String key) {
         }
 
-        /** Der Verlauf in Fensterkoordinaten: Staerke 1 = volle Akzentfarbe. */
-        private record Field(int fullRight, int fadeWidth, int fullBottom, int fadeHeight) {
+        /**
+         * Der Verlauf in Fensterkoordinaten: Staerke 1 = volle Akzentfarbe.
+         * dir = 1: voll oben links, laeuft nach rechts und unten aus.
+         * dir = -1: gespiegelt, voll unten rechts, laeuft nach links und oben aus.
+         */
+        private record Field(int fullX, int fadeWidth, int fullY, int fadeHeight, int dir, RGB tint) {
             double fx(double x) {
-                return ease((x - fullRight) / fadeWidth);
+                return ease(dir * (x - fullX) / fadeWidth);
             }
 
             double fy(double y) {
-                return ease((y - fullBottom) / fadeHeight);
+                return ease(dir * (y - fullY) / fadeHeight);
             }
 
             /** 1 vor dem Start, dann weich (Kosinus) auf 0. */
@@ -147,6 +157,10 @@ public final class AccentGlow implements IStartup {
             float hue = new Random().nextFloat() * 360f;
             this.tint = new RGB(hue, 0.50f, 0.36f);
             this.tintHot = new RGB(hue, 0.45f, 0.44f);
+            // Zweite Farbe wie bei den Slack-Themes: nicht dieselbe, sondern ein
+            // Nachbarton (45 Grad weiter auf dem Farbkreis), etwas kraeftiger.
+            // So passen beide zusammen: Lila -> Pink, Blau -> Violett, Gruen -> Tuerkis.
+            this.tint2 = new RGB((hue + 45f) % 360f, 0.55f, 0.38f);
         }
 
         void install() {
@@ -222,9 +236,10 @@ public final class AccentGlow implements IStartup {
                 return;
             }
             List<Control> topBars = new ArrayList<>();
+            List<Control> bottomBars = new ArrayList<>();
             List<CTabFolder> viewStacks = new ArrayList<>();
             Control[] editorArea = new Control[1];
-            collect(shell, topBars, viewStacks, editorArea);
+            collect(shell, topBars, bottomBars, viewStacks, editorArea);
 
             int editorLeft = editorArea[0] != null && editorArea[0].isVisible()
                     ? toShell(shell, editorArea[0]).x
@@ -258,7 +273,14 @@ public final class AccentGlow implements IStartup {
             }
 
             Field field = new Field(sidebarRight, Math.max(220, area.width * 35 / 100), headerBottom,
-                    Math.max(260, (area.height - headerBottom) * 55 / 100));
+                    Math.max(260, (area.height - headerBottom) * 55 / 100), 1, tint);
+            // Ecke unten rechts: voll am rechten Rand und auf der Statuszeile, nach links
+            // ueber gut ein Drittel der Breite und nach oben ueber gut ein Drittel der Hoehe weich aus.
+            Field corner = new Field(area.width - Math.max(60, area.width / 12), Math.max(240, area.width * 32 / 100),
+                    area.height - Math.max(60, area.height / 8), Math.max(220, area.height * 38 / 100), -1, tint2);
+            for (Control bar : bottomBars) {
+                paintTree(shell, bar, corner, BAR_BASE, wanted);
+            }
 
             for (Control bar : topBars) {
                 paintTree(shell, bar, field, BAR_BASE, wanted);
@@ -272,8 +294,8 @@ public final class AccentGlow implements IStartup {
         }
 
         /** Sucht obere Leiste, View-Stapel und Editorbereich. */
-        private void collect(Composite parent, List<Control> topBars, List<CTabFolder> viewStacks,
-                Control[] editorArea) {
+        private void collect(Composite parent, List<Control> topBars, List<Control> bottomBars,
+                List<CTabFolder> viewStacks, Control[] editorArea) {
             for (Control child : parent.getChildren()) {
                 if (!child.isVisible()) {
                     continue;
@@ -281,6 +303,10 @@ public final class AccentGlow implements IStartup {
                 String id = cssId(child);
                 if (MAIN_TOOLBAR_ID.equals(id)) {
                     topBars.add(child);
+                    continue;
+                }
+                if (STATUS_TRIM_ID.equals(id) || RIGHT_TRIM_ID.equals(id)) {
+                    bottomBars.add(child);
                     continue;
                 }
                 if (EDITOR_AREA_ID.equals(id)) {
@@ -293,7 +319,7 @@ public final class AccentGlow implements IStartup {
                     continue;
                 }
                 if (child instanceof Composite composite && !(child instanceof CTabFolder)) {
-                    collect(composite, topBars, viewStacks, editorArea);
+                    collect(composite, topBars, bottomBars, viewStacks, editorArea);
                 }
             }
         }
@@ -349,6 +375,12 @@ public final class AccentGlow implements IStartup {
                     }
                     applied.put(control, new Applied(image, key));
                 }
+                // CLabel (z. B. "Writable", "Insert" in der Statuszeile) zeichnet nur sein
+                // eigenes Hintergrundbild, nicht das von Control; und CSS loescht es bei jeder
+                // neuen Farbe. Deshalb bei jedem Durchlauf erneut setzen.
+                if (control instanceof CLabel label) {
+                    label.setBackground(applied.get(control).image());
+                }
             }
             if (control instanceof Composite composite) {
                 for (Control child : composite.getChildren()) {
@@ -382,7 +414,7 @@ public final class AccentGlow implements IStartup {
          */
         private Image gradientImage(int sx, int sy, int width, int height, int treeTop, int shift,
                 RGB base, Field field) {
-            RGB t = tint;
+            RGB t = field.tint();
             return new Image(display, (int zoom) -> {
                 double scale = zoom / 100.0;
                 int w = Math.max(1, (int) Math.round(width * scale));

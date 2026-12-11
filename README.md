@@ -25,6 +25,11 @@ left sidebar and fades softly to the right into the normal bar color. From there
 The gradient is computed for the whole window in one piece, so there are no edges between bar, tabs
 and tree. It adapts when you resize the sidebar or the window.
 
+A **second color** sits in the bottom-right corner: it is strongest on the right edge bar and the right end
+of the status bar and fades softly to the left and upwards. Like the paired colors of Slack's themes it is
+not the same color but a neighbor on the color wheel (45° further, slightly more saturated), so both always
+match: purple → pink, blue → violet, green → teal, teal → blue.
+
 Turning it off without losing the theme:
 - accent color only: start Eclipse with `-vmargs -Dde.devprojekte.eclipsestyle.glow=false`;
 - accent color, flat buttons/fields, font **and** icons: *Settings > General > Startup and Shutdown* →
@@ -128,6 +133,7 @@ shows with the icon of an external program (e.g. Word for `.md`), but then witho
 |---|---|
 | Sidebars and views | own, slightly lighter tone `#262826`, tabs and content without borders |
 | Top bar + left sidebar | **random accent color** on every start, soft gradient |
+| Status bar + right edge bar | matching **second color** in the bottom-right corner, soft gradient |
 | Buttons, checkboxes, fields, dialogs | flat Material style, focus and selection in orange |
 | UI font | Noto Sans (editors keep their font) |
 | Folder, file and ABAP icons | own flat icons like IntelliJ, source folders blue, tests green; tree font 13 px |
