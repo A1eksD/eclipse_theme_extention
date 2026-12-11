@@ -1,0 +1,244 @@
+/*
+ * Copyright (c) 2026 DevProjekte und Mitwirkende
+ *
+ * Dieses Programm und die begleitenden Materialien stehen unter der
+ * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+/*******************************************************************************
+ * Darker Material – Editor- und Syntaxfarben
+ *
+ * Eclipse speichert Editorfarben als Preferences (RGB "r,g,b"). Ein Theme kann
+ * sie per CSS setzen. Farben, die du selbst unter Preferences > Java > Editor >
+ * Syntax Coloring geaendert hast, behaelt Eclipse bei.
+ *
+ * Syntax-Palette (wie im Screenshot)
+ *   Keywords         #C792EA  199,146,234  kursiv   (public, class, if, return …)
+ *   Klassen / Typen  #FFCB6B  255,203,107           (User, RegisterService …)
+ *   Interfaces       #FFCB6B  255,203,107  kursiv   (PasswordEncoder …)
+ *   Methoden         #82AAFF  130,170,255           (findByEmail, save …)
+ *   Parameter        #F78C6C  247,140,108           (body)
+ *   Zahlen/Konst.    #F78C6C  247,140,108
+ *   Strings          #C3E88D  195,232,141
+ *   Operatoren       #89DDFF  137,221,255
+ *   Kommentare       #616161   97, 97, 97  kursiv
+ *   Text             #EEFFFF  238,255,255
+ ******************************************************************************/
+
+
+/* ########## Allgemeiner Texteditor (gilt fuer alle Editoren) ########## */
+
+IEclipsePreferences#org-eclipse-ui-editors:de-devprojekte-eclipsestyle {
+    preferences:
+        'AbstractTextEditor.Color.Background.SystemDefault=false'
+        'AbstractTextEditor.Color.Foreground.SystemDefault=false'
+        'AbstractTextEditor.Color.SelectionBackground.SystemDefault=false'
+        'AbstractTextEditor.Color.SelectionForeground.SystemDefault=false'
+        'AbstractTextEditor.Color.Background=33,33,33'
+        'AbstractTextEditor.Color.Foreground=238,255,255'
+        'AbstractTextEditor.Color.SelectionBackground=64,64,64'
+        'AbstractTextEditor.Color.SelectionForeground=238,255,255'
+        'AbstractTextEditor.Color.FindScope=50,50,50'
+        'currentLineColor=40,40,40'
+        'lineNumberColor=75,75,75'
+        'printMarginColor=42,42,42'
+        'hyperlinkColor=130,170,255'
+        'hyperlinkColor.SystemDefault=false'
+        'occurrenceIndicationColor=60,60,60'
+        'writeOccurrenceIndicationColor=82,66,40'
+        'asOccurencesIndicationColor=60,60,60'
+        'matchingTagIndicationColor=60,60,60'
+        'searchResultIndicationColor=82,66,40'
+        'filteredSearchResultIndicationColor=82,66,40'
+        'searchResultHighlighting=false'
+        'searchResultIndication=true'
+        'searchResultTextStyle=BOX'
+        'linked.slave.color=255,152,0'
+        'breakpointIndicationColor=130,170,255'
+        'currentIPColor=74,74,74'
+        'secondaryIPColor=74,74,74'
+        'infoIndicationColor=137,221,255'
+        'overrideIndicatorColor=97,97,97'
+        'deletionIndicationColor=97,97,97'
+        'spellingIndicationColor=255,83,112'
+        'org.eclipse.ui.editors.stickyLinesSeparatorColor=42,42,42'
+        'adtBlockHighlightingColor=255,203,107'
+        'adtOccurrenceIndicationColor=60,60,60'
+        'adtWriteOccurrenceIndicationColor=82,66,40'
+        'adtIndirectOccurrenceIndicationColor=50,60,45'
+        'adtTentativeOccurrenceIndicationColor=60,52,40'
+}
+
+
+/* ########## Java-Editor (JDT) ########## */
+
+IEclipsePreferences#org-eclipse-jdt-ui:de-devprojekte-eclipsestyle {
+    preferences:
+        'java_default=238,255,255'
+        'java_bracket=238,255,255'
+        'java_operator=137,221,255'
+        'java_string=195,232,141'
+        'java_keyword=199,146,234'
+        'java_keyword_bold=false'
+        'java_keyword_italic=true'
+        'java_keyword_return=199,146,234'
+        'java_keyword_return_bold=false'
+        'java_keyword_return_italic=true'
+        'matchingBracketsColor=255,203,107'
+        'java_single_line_comment=97,97,97'
+        'java_single_line_comment_italic=true'
+        'java_multi_line_comment=97,97,97'
+        'java_multi_line_comment_italic=true'
+        'java_comment_task_tag=255,203,107'
+        'java_comment_task_tag_bold=true'
+        'java_doc_default=97,97,97'
+        'java_doc_default_italic=true'
+        'java_doc_keyword=199,146,234'
+        'java_doc_tag=199,146,234'
+        'java_doc_link=130,170,255'
+        'semanticHighlighting.class.enabled=true'
+        'semanticHighlighting.class.color=255,203,107'
+        'semanticHighlighting.abstractClass.enabled=true'
+        'semanticHighlighting.abstractClass.color=255,203,107'
+        'semanticHighlighting.interface.enabled=true'
+        'semanticHighlighting.interface.color=255,203,107'
+        'semanticHighlighting.interface.italic=true'
+        'semanticHighlighting.enum.enabled=true'
+        'semanticHighlighting.enum.color=255,203,107'
+        'semanticHighlighting.enum.italic=false'
+        'semanticHighlighting.typeParameter.enabled=true'
+        'semanticHighlighting.typeParameter.color=255,203,107'
+        'semanticHighlighting.typeParameter.bold=false'
+        'semanticHighlighting.typeArgument.enabled=true'
+        'semanticHighlighting.typeArgument.color=255,203,107'
+        'semanticHighlighting.annotation.enabled=true'
+        'semanticHighlighting.annotation.color=199,146,234'
+        'semanticHighlighting.annotation.italic=false'
+        'semanticHighlighting.annotationElementReference.enabled=true'
+        'semanticHighlighting.annotationElementReference.color=130,170,255'
+        'semanticHighlighting.methodDeclarationName.enabled=true'
+        'semanticHighlighting.methodDeclarationName.color=130,170,255'
+        'semanticHighlighting.methodDeclarationName.bold=false'
+        'semanticHighlighting.method.enabled=true'
+        'semanticHighlighting.method.color=130,170,255'
+        'semanticHighlighting.inheritedMethodInvocation.enabled=true'
+        'semanticHighlighting.inheritedMethodInvocation.color=130,170,255'
+        'semanticHighlighting.abstractMethodInvocation.enabled=true'
+        'semanticHighlighting.abstractMethodInvocation.color=130,170,255'
+        'semanticHighlighting.staticMethodInvocation.enabled=true'
+        'semanticHighlighting.staticMethodInvocation.color=130,170,255'
+        'semanticHighlighting.staticMethodInvocation.italic=true'
+        'semanticHighlighting.field.enabled=true'
+        'semanticHighlighting.field.color=238,255,255'
+        'semanticHighlighting.inheritedField.enabled=true'
+        'semanticHighlighting.inheritedField.color=238,255,255'
+        'semanticHighlighting.staticField.enabled=true'
+        'semanticHighlighting.staticField.color=238,255,255'
+        'semanticHighlighting.staticField.italic=true'
+        'semanticHighlighting.staticFinalField.enabled=true'
+        'semanticHighlighting.staticFinalField.color=247,140,108'
+        'semanticHighlighting.staticFinalField.italic=true'
+        'semanticHighlighting.localVariable.enabled=true'
+        'semanticHighlighting.localVariable.color=238,255,255'
+        'semanticHighlighting.localVariableDeclaration.enabled=true'
+        'semanticHighlighting.localVariableDeclaration.color=238,255,255'
+        'semanticHighlighting.localVariableDeclaration.bold=false'
+        'semanticHighlighting.parameterVariable.enabled=true'
+        'semanticHighlighting.parameterVariable.color=247,140,108'
+        'semanticHighlighting.number.enabled=true'
+        'semanticHighlighting.number.color=247,140,108'
+        'semanticHighlighting.restrictedKeywords.color=199,146,234'
+        'semanticHighlighting.restrictedKeywords.bold=false'
+        'semanticHighlighting.restrictedKeywords.italic=true'
+        'semanticHighlighting.deprecatedMember.enabled=true'
+        'semanticHighlighting.deprecatedMember.color=97,97,97'
+        'semanticHighlighting.deprecatedMember.underline=false'
+        'semanticHighlighting.deprecatedMember.strikethrough=true'
+        'content_assist_proposals_background=42,42,42'
+        'content_assist_proposals_foreground=238,255,255'
+        'content_assist_parameters_background=42,42,42'
+        'content_assist_parameters_foreground=238,255,255'
+        'content_assist_completion_replacement_background=64,64,64'
+        'content_assist_completion_replacement_foreground=255,152,0'
+        'sourceHoverBackgroundColor=42,42,42'
+        'javadocElementsStyling.darkModeDefaultColors=true'
+        'pf_coloring_key=130,170,255'
+        'pf_coloring_value=195,232,141'
+        'pf_coloring_assignment=137,221,255'
+        'pf_coloring_argument=247,140,108'
+        'pf_coloring_comment=97,97,97'
+}
+
+
+/* ########## Workbench: Hover, Content Assist, Links, ABAP und CDS ##########
+ * Alle Keys des Preference-Knotens org.eclipse.ui.workbench muessen in EINEM
+ * Block stehen. Zwei Bloecke mit gleichem Selektor wuerden sich ersetzen.
+ *
+ * ABAP-Keys (SAP ADT):  com.sap.adt.tools.abapsource.ui.*
+ * CDS-Keys  (SAP ADT):  com.sap.cds.ui.*
+ */
+
+IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
+    preferences:
+        'ACTIVE_HYPERLINK_COLOR=130,170,255'
+        'HYPERLINK_COLOR=130,170,255'
+        'CONTENT_ASSIST_BACKGROUND_COLOR=42,42,42'
+        'CONTENT_ASSIST_FOREGROUND_COLOR=238,255,255'
+        'org.eclipse.ui.workbench.INFORMATION_BACKGROUND=42,42,42'
+        'org.eclipse.ui.workbench.INFORMATION_FOREGROUND=238,255,255'
+        'org.eclipse.ui.workbench.HOVER_BACKGROUND=42,42,42'
+        'org.eclipse.ui.workbench.HOVER_FOREGROUND=238,255,255'
+        'org.eclipse.ui.workbench.FORM_HEADING_ERROR_COLOR=255,83,112'
+        'org.eclipse.ui.workbench.FORM_HEADING_WARNING_COLOR=255,203,107'
+        'org.eclipse.ui.workbench.FORM_HEADING_INFO_COLOR=176,190,197'
+        'ERROR_COLOR=255,83,112'
+        'CONFLICTING_COLOR=255,83,112'
+        'INCOMING_COLOR=130,170,255'
+        'OUTGOING_COLOR=238,255,255'
+        'RESOLVED_COLOR=195,232,141'
+        'EDITION_COLOR=238,255,255'
+        'org.eclipse.search.ui.match.highlight=255,152,0'
+        'org.eclipse.ui.editors.rangeIndicatorColor=58,58,58'
+        'org.eclipse.jface.REVISION_NEWEST_COLOR=75,44,3'
+        'org.eclipse.jface.REVISION_OLDEST_COLOR=154,113,61'
+        'org.eclipse.jdt.ui.Javadoc.backgroundColor=42,42,42'
+        'org.eclipse.jdt.ui.Javadoc.foregroundColor=238,255,255'
+        'org.eclipse.jdt.ui.ColoredLabels.inherited=130,170,255'
+        'org.eclipse.jdt.ui.ColoredLabels.writeaccess_highlight=247,140,108'
+        'com.sap.adt.tools.abapsource.ui.default=238,255,255'
+        'com.sap.adt.tools.abapsource.ui.keyword=199,146,234'
+        'com.sap.adt.tools.abapsource.ui.literal=195,232,141'
+        'com.sap.adt.tools.abapsource.ui.literal.number=247,140,108'
+        'com.sap.adt.tools.abapsource.ui.comment=97,97,97'
+        'com.sap.adt.tools.abapsource.ui.error=255,83,112'
+        'com.sap.adt.tools.abapsource.ui.sqlScriptBackground=42,42,42'
+        'com.sap.adt.tools.abapsource.ui.abapMethodBackground=33,33,33'
+        'com.sap.adt.tools.abapsource.ui.enhancementPopupSelectedCodeBackground=42,42,42'
+        'com.sap.adt.tools.abapsource.ui.codecomposerkeyword=130,170,255'
+        'com.sap.adt.tools.abapsource.ui.codecomposercomment=97,97,97'
+        'com.sap.adt.tools.abapsource.ui.codecomposervariable=247,140,108'
+        'com.sap.adt.tools.core.ui.color.InformationControlBackgroud=42,42,42'
+        'com.sap.adt.tools.core.ui.color.InformationControlForegroud=238,255,255'
+        'com.sap.adt.wda.controller.ui.editorcolor=42,42,42'
+        'com.sap.cds.ui.default=238,255,255'
+        'com.sap.cds.ui.keyword=199,146,234'
+        'com.sap.cds.ui.typeusage=255,203,107'
+        'com.sap.cds.ui.annotation=199,146,234'
+        'com.sap.cds.ui.literal=195,232,141'
+        'com.sap.cds.ui.literal.number=247,140,108'
+        'com.sap.cds.ui.comment=97,97,97'
+        'com.sap.cds.ui.error=255,83,112'
+}
+
+
+/* ########## ABAP-Views ########## */
+
+#AdtViewTextPage * {
+    background-color: #212121;
+    color: #B0BEC5;
+}
+
+Graph {
+    background-color: #212121;
+}

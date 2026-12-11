@@ -1,0 +1,399 @@
+/*
+ * Copyright (c) 2026 DevProjekte und Mitwirkende
+ *
+ * Dieses Programm und die begleitenden Materialien stehen unter der
+ * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+/*******************************************************************************
+ * Darker Material – UI (Fenster, Views, Tabs, Statusleiste)
+ *
+ * Orientiert an der Optik "Material Darker" in IntelliJ (Farbpalette des
+ * Material-Theme-Projekts, MIT-Lizenz). Eigene Umsetzung fuer Eclipse.
+ *
+ * Palette
+ *   --bg            #212121   Hintergrund Editor
+ *   --sidebar       #262826   Seitenleisten und Views (wie die Claude-Sidebar)
+ *   --sidebar-hover #303230   Hover in Tabs, Eingabefelder in Views
+ *   --bg-deep       #1A1A1A   Rahmen, Toolbar, Statusleiste
+ *   --bg-raised     #2A2A2A   Eingabefelder, Popups
+ *   --selection     #404040   Auswahl
+ *   --border        #292929
+ *   --text          #B0BEC5   normaler UI-Text
+ *   --text-bright   #EEFFFF   aktiver Text
+ *   --text-dim      #616161   deaktiviert / Nebensaechliches
+ *   --accent        #FF9800   Akzent (aktiver Tab, Markierungen)
+ *   --blue          #82AAFF   Links
+ ******************************************************************************/
+
+
+/* ########## Farbdefinitionen, die das Dark-Theme ueberall verwendet ########## */
+
+ColorDefinition#org-eclipse-ui-workbench-DARK_BACKGROUND                  { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-DARK_FOREGROUND                  { color: #B0BEC5; }
+
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_UNSELECTED_TABS_COLOR_START { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_BG_START            { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_BG_END              { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_OUTER_KEYLINE_COLOR { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_INNER_KEYLINE_COLOR { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_OUTLINE_COLOR       { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_TEXT_COLOR          { color: #8A8F93; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_UNSELECTED_TEXT_COLOR { color: #8A8F93; }
+ColorDefinition#org-eclipse-ui-workbench-INACTIVE_TAB_SELECTED_TEXT_COLOR { color: #EEFFFF; }
+
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_UNSELECTED_TABS_COLOR_START { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_BG_START              { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_BG_END                { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_EDITOR_TAB_BG             { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_OUTER_KEYLINE_COLOR   { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_INNER_KEYLINE_COLOR   { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_OUTLINE_COLOR         { color: #1A1A1A; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_TEXT_COLOR            { color: #B0BEC5; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_UNSELECTED_TEXT_COLOR { color: #B0BEC5; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_TAB_SELECTED_TEXT_COLOR   { color: #EEFFFF; }
+
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_BG_START      { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_BG_END        { color: #212121; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_TEXT_COLOR    { color: #B0BEC5; }
+ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_SELECTED_TEXT_COLOR { color: #EEFFFF; }
+
+ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #82AAFF; }
+
+
+/* ########## Fenster, Toolbar, Statusleiste ########## */
+
+.MTrimmedWindow,
+.MTrimBar,
+.MTrimBar > *,
+#org-eclipse-ui-main-toolbar,
+#org-eclipse-ui-trim-status,
+#PerspectiveSwitcher,
+#PerspectiveSwitcher ToolBar,
+StatusLine,
+ImageBasedFrame,
+#org-eclipse-ui-StatusLine,
+#org-eclipse-ui-StatusLine CLabel,
+#org-eclipse-ui-ProgressBar,
+#org-eclipse-ui-ProgressBar Canvas {
+    background-color: #1A1A1A;
+    color: #8A8F93;
+}
+
+/* Trennlinien zwischen den Bereichen: nur ein Hauch dunkler als die Flaechen,
+   damit die Seitenleisten fliessend in den Editor uebergehen */
+.MPartSashContainer,
+Sash {
+    background-color: #1C1C1C;
+    color: #EEFFFF;
+}
+
+HeapStatus {
+    background-color: #2A2A2A;
+    color: #B0BEC5;
+}
+
+
+/* ########## Tabs ##########
+ * Akzentlinie unter dem aktiven Tab in Orange, wie im Screenshot.
+ */
+
+/* Fliessende Bereiche (Package Explorer, Outline, Problems …):
+ * Tab-Leiste, Toolbar und Inhalt haben dieselbe Farbe, ohne Rahmen.
+ * Die Farben stehen hier direkt drin und nicht als Verweis auf eine
+ * ColorDefinition, weil das Dark-Theme die Tab-Leiste sonst grau (#333) zeichnet.
+ */
+CTabFolder,
+.MPartStack,
+.MPartStack.active,
+.MPartStack.active.noFocus {
+    background-color: #262826;
+    swt-unselected-tabs-color: #262826;
+    swt-selected-tab-fill: #262826;
+    swt-tab-outline: #262826;
+    swt-outer-keyline-color: #262826;
+    swt-inner-keyline-color: #262826;
+    swt-unselected-hot-tab-color-background: #303230;
+}
+
+CTabFolder {
+    swt-selected-tab-highlight: none;
+}
+
+.MPartStack {
+    swt-selected-tab-highlight: #4A4A4A;
+    swt-selected-highlight-top: false;
+    swt-draw-custom-tab-content-background: true;
+}
+
+/* Toolbar rechts in der Tab-Leiste und Flaeche unter den Tabs */
+CTabFolder > Composite#ToolbarComposite,
+CTabFolder > Composite#ToolbarComposite > ToolBar,
+CTabFolder Canvas,
+.MPartStack.active CTabFolder Canvas,
+.MPart ViewForm,
+.MPart ViewForm > ToolBar,
+.MPart ViewForm > Composite {
+    background-color: #262826;
+}
+
+/* Bereich hinter den Editoren */
+CTabFolder.MArea {
+    background-color: #212121;
+}
+
+/* Nicht ausgewaehlte Tabs (z. B. "Task List", hintere Editor-Tabs):
+ * Die Regel "Composite > * > *" des Dark-Themes gibt jedem CTabItem eine eigene
+ * Farbe, und der Tab-Zeichner fuellt damit (aufgehellt) das Tab-Feld.
+ * "unset" entfernt diese Farbe: der Tab zeigt dann einfach die Leiste dahinter. */
+CTabFolder > CTabItem,
+.MPartStack > CTabItem,
+#org-eclipse-ui-editorss CTabFolder > CTabItem {
+    background-color: unset;
+}
+
+/* Tab-Leiste des Editorbereichs: dieselbe Farbe wie der Editor */
+#org-eclipse-ui-editorss CTabFolder,
+#org-eclipse-ui-editorss CTabFolder.active {
+    background-color: #212121;
+    swt-unselected-tabs-color: #212121;
+    swt-tab-outline: #212121;
+    swt-outer-keyline-color: #212121;
+    swt-inner-keyline-color: #212121;
+}
+
+.MPartStack.active,
+CTabFolder.active {
+    swt-selected-tab-highlight: #FF9800;
+    swt-selected-highlight-top: false;
+}
+
+.MPartStack CTabFolder[style~='SWT.DOWN'][style~='SWT.BOTTOM'],
+CTabFolder[style~='SWT.DOWN'][style~='SWT.BOTTOM'] {
+    swt-unselected-hot-tab-color-background: #303230;
+    swt-selected-tab-highlight: #4A4A4A;
+    swt-selected-highlight-top: true;
+}
+
+.MPartStack.active CTabFolder[style~='SWT.DOWN'][style~='SWT.BOTTOM'] {
+    swt-unselected-hot-tab-color-background: #303230;
+    swt-selected-tab-highlight: #FF9800;
+    swt-selected-highlight-top: true;
+}
+
+.MPartStack.active CTabFolder Canvas {
+    background-color: #262826;
+    color: #B0BEC5;
+}
+
+#org-eclipse-ui-editorss CTabFolder {
+    swt-selected-tab-fill: #212121;
+    swt-selected-highlight-top: false;
+    swt-draw-custom-tab-content-background: true;
+    swt-unselected-hot-tab-color-background: #2A2A2A;
+}
+
+#org-eclipse-ui-editorss CTabFolder.active {
+    swt-selected-tab-fill: #212121;
+    swt-selected-tab-highlight: #FF9800;
+    swt-selected-highlight-top: false;
+}
+
+#org-eclipse-ui-editorss CTabItem:selected {
+    color: #EEFFFF;
+}
+
+CTabItem.busy {
+    color: #616161;
+}
+
+
+/* ########## Views (Package Explorer, Outline, Console …) ########## */
+
+.MPart {
+    background-color: #262826;
+    color: #B0BEC5;
+}
+
+.MPart Composite,
+.MPart Composite > *,
+.MPart Composite > * > *,
+.MPart Label,
+.MPart ScrolledForm,
+.MPart Form,
+.MPart Section,
+.MPart FormText,
+.MPart Link,
+.MPart Sash,
+.MPart Button,
+.MPart Group,
+.MPart SashForm,
+.MPart Tree,
+.MPart FilteredTree,
+.MPart RegistryFilteredTree,
+.MPart PageSiteComposite,
+.MPart DependenciesComposite,
+.MPart Text[style~='SWT.READ_ONLY'],
+.MPart FigureCanvas,
+.MPart ListEditorComposite,
+.MPart ScrolledComposite,
+.MPart Form ScrolledPageBook {
+    background-color: #262826;
+    color: #B0BEC5;
+}
+
+.MPart Section > Label {
+    background-color: #262826;
+    color: #82AAFF;
+}
+
+.MPart Table,
+.MPart Browser,
+.MPart ViewForm,
+.MPart ViewForm > CLabel,
+.MPart PageBook > Label,
+.MPart PageBook > SashForm {
+    background-color: #262826;
+    color: #B0BEC5;
+}
+
+.MPart Section Tree {
+    background-color: #262826;
+    color: #B0BEC5;
+}
+
+.MPart DatePicker,
+.MPart DatePicker > Text,
+.MPart CCombo,
+.MPart Spinner,
+.MPart Composite > StyledText,
+.MPart PageBook > SashForm Label,
+.MPart SashForm > Text[style~='SWT.BORDER'] {
+    background-color: #303230;
+    color: #B0BEC5;
+}
+
+#org-eclipse-ui-console-ConsoleView .MPart > Composite,
+#org-eclipse-ui-console-ConsoleView .MPart StyledText,
+#org-eclipse-ui-console-ConsoleView .MPart PageBook Label {
+    background-color: #262826;
+    color: #B0BEC5;
+}
+
+#org-eclipse-jdt-ui-SourceView StyledText {
+    background-color: #1A1A1A;
+}
+
+#org-eclipse-e4-ui-compatibility-editor,
+#org-eclipse-e4-ui-compatibility-editor Composite,
+#org-eclipse-e4-ui-compatibility-editor Canvas,
+#org-eclipse-e4-ui-compatibility-editor Canvas > * {
+    background-color: #212121;
+}
+
+#org-eclipse-e4-ui-compatibility-editor LayoutCanvas {
+    background-color: #212121;
+    color: #B0BEC5;
+}
+
+
+/* Baeume und Tabellen in Views: Schrift wie IntelliJ (13 statt der kleinen
+   macOS-Schrift von Eclipse), passend zu den Icons. */
+.MPartStack Tree,
+.MPartStack Table {
+    font-size: 13px;
+}
+
+
+/* ########## Eingabefelder, Listen, Dialoge ########## */
+
+/* Felder wie in IntelliJ Material: dunkle Flaeche #2A2A2A, statt Kasten eine Linie
+   unten, im Fokus orange. Linie, Buttons, Checkboxen und Auswahllisten zeichnet
+   src/.../MaterialControls.java, weil macOS sie per CSS nicht einfaerben laesst. */
+Combo,
+List,
+Text,
+Spinner,
+CCombo {
+    background-color: #2A2A2A;
+    color: #EEFFFF;
+}
+
+Text[style~='SWT.SEARCH'] {
+    background-color: #2A2A2A;
+    color: #EEFFFF;
+}
+
+Button {
+    color: #B0BEC5;
+}
+
+Text[style~='SWT.READ_ONLY'] {
+    background-color: #262826;
+    color: #8A8F93;
+}
+
+Shell Tree,
+Shell Table,
+Shell List {
+    background-color: #212121;
+}
+
+Table,
+Tree,
+.MPart Table,
+.MPart Tree {
+    swt-header-color: #B0BEC5;
+    swt-header-background-color: #262826;
+}
+
+Hyperlink,
+ImageHyperlink {
+    color: #82AAFF;
+}
+
+Button.disabled {
+    color: #616161;
+}
+
+Form,
+FormHeading {
+    background-color: #212121;
+    color: #EEFFFF;
+    text-background-color: #212121;
+    tb-toggle-hover-color: #2A2A2A;
+    tb-toggle-color: #2A2A2A;
+    h-hover-full-color: #2A2A2A;
+    h-hover-light-color: #2A2A2A;
+    h-bottom-keyline-2-color: #2A2A2A;
+    h-bottom-keyline-1-color: #2A2A2A;
+}
+
+Section {
+    background-color: #2A2A2A;
+    color: #B0BEC5;
+    background-color-titlebar: #2A2A2A;
+    background-color-gradient-titlebar: #2A2A2A;
+    border-color-titlebar: #2A2A2A;
+    swt-titlebar-color: #EEFFFF;
+}
+
+ViewerPane,
+DrillDownComposite {
+    background-color: #212121;
+    color: #B0BEC5;
+}
+
+/* Breadcrumb ueber dem Java-Editor */
+#BreadcrumbComposite > Composite,
+#BreadcrumbItemComposite,
+#BreadcrumbItemDetailComposite,
+#BreadcrumbItemDetailTextComposite,
+#BreadcrumbItemDetailImageComposite,
+#BreadcrumbItemDetailTextLabel,
+#BreadcrumbItemDetailImageLabel,
+#BreadcrumbItemDropDownToolBar {
+    background-color: #212121;
+    color: #B0BEC5;
+}

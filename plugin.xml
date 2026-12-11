@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<!--
+   Copyright (c) 2026 DevProjekte und Mitwirkende
+   SPDX-License-Identifier: EPL-2.0
+-->
+<plugin>
+   <!--
+      Darker Material ist KEIN eigenes Theme, sondern ein Zusatz zum eingebauten
+      Dark-Theme von Eclipse ("Dark" / "Dunkel").
+
+      Warum: Viele Plugins (JDT, Debug, EGit, SAP ABAP Development Tools …) haengen
+      ihre dunklen Farben nur an genau dieses Theme. Ein eigenes Theme wuerde all
+      das verlieren. So bleibt alles erhalten und unsere Farben kommen obendrauf.
+
+      Aktivieren: Settings > General > Appearance > Theme = Dark.
+      Deaktivieren: das JAR aus dropins/ entfernen.
+   -->
+   <extension point="org.eclipse.e4.ui.css.swt.theme">
+      <stylesheet uri="theme/darker-material.css">
+         <themeid refid="org.eclipse.e4.ui.css.theme.e4_dark"></themeid>
+      </stylesheet>
+   </extension>
+
+   <!--
+      Laeuft beim Start (nur mit dem Dark-Theme):
+      - zufaellige Akzentfarbe wie die Projektfarbe in IntelliJ (AccentGlow),
+        einzeln abschaltbar mit -Dde.devprojekte.eclipsestyle.glow=false
+      - flache Buttons, Checkboxen und Felder im Material-Stil (MaterialControls),
+        einzeln abschaltbar mit -Dde.devprojekte.eclipsestyle.controls=false
+      - Ordner-Icons wie IntelliJ (FolderIcons),
+        einzeln abschaltbar mit -Dde.devprojekte.eclipsestyle.icons=false
+      Alles zusammen: Settings > General > Startup and Shutdown > "Darker Material Theme".
+   -->
+   <extension point="org.eclipse.ui.startup">
+      <startup class="de.devprojekte.eclipsestyle.AccentGlow"/>
+   </extension>
+</plugin>
