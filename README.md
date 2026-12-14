@@ -20,10 +20,11 @@ pick random colors nor draw one gradient across several areas), **buttons, check
 ### Accent color (like the project color in IntelliJ)
 
 On every start the plugin picks a **random color**. It sits at full strength on the top bar above the
-left sidebar and fades softly to the right into the normal bar color. From there it flows into the
-**left sidebar** (tab row, toolbar, tree) and fades softly downwards into the sidebar tone.
-The gradient is computed for the whole window in one piece, so there are no edges between bar, tabs
-and tree. It adapts when you resize the sidebar or the window.
+left sidebar and fades softly to the right into the normal bar color, and from there through the gaps
+around the panels. The panels themselves, the left sidebar with the project files included, keep the
+same plain tone `#212121` as the editor and all other views: no gradient inside a panel.
+The gradient is computed for the whole window in one piece, so there are no edges between bar and gaps.
+It adapts when you resize the sidebar or the window.
 
 A **second color** sits in the bottom-right corner: it is strongest on the right edge bar and the right end
 of the status bar and fades softly to the left and upwards. Like the paired colors of Slack's themes it is
@@ -42,17 +43,18 @@ are set in the constructor of `Painter`.
 
 Every area (Package Explorer, editor, console, outline …) sits as its own card with **rounded corners**
 on the dark window background, with a small gap to its neighbors and to the window edge. The accent
-gradients also run through these gaps, so the color flows from the top bar into the sidebar without a seam.
+gradients also run through these gaps, so the color flows from the top bar around the cards without a seam.
 
 - Gaps: 6 pt, set on Eclipse's own layout.
 - Corners: 10 pt radius, painted by the plugin with anti-aliasing in the color of whatever lies behind
   the card. The content of each card is kept 3 pt away from its edge, and two small transparent masks
   over the bottom corners round off the content itself (tree, editor, web page) with the same margin.
-- The sidebar card is a touch lighter than the bar around it, so its rounded corners stay visible.
+- All cards, the sidebar included, have the same color, also behind their toolbars (minimize/maximize,
+  view toolbar).
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.rounded=false`.
 - Code: `src/de/devprojekte/eclipsestyle/RoundedPanels.java` (`GAP`, `RADIUS`, `INSET`).
 
-All accent gradients (top bar, sidebar, gaps, status bar, right edge) are painted directly in each
+All accent gradients (top bar, gaps, status bar, right edge) are painted directly in each
 area's paint event; everything inside these areas is made transparent. Plain background images are
 not used for this: macOS aligns them to whichever view it happens to give its own Core Animation
 layer, so the gradient could show up shifted or upside down depending on the window.
@@ -162,7 +164,13 @@ nothing is downloaded at runtime.
   entry. To change an icon, edit the line and run `./build.sh install`.
 - The SVGs are colored once (`#CED0D6`, accents from the theme) into the plugin's state folder in the
   workspace and loaded like Eclipse's own SVG icons, so they stay sharp at every zoom level.
-  Disabled buttons get a dimmed copy.
+  Disabled buttons show the same light icon at 60 % opacity (like IntelliJ), so they stay visible on
+  the dark bar and on the accent gradient but are clearly muted (`DISABLED_OPACITY` in `ModernIcons.java`).
+- The dialogs that list perspectives, views and wizards (*Open Perspective*, *Show View*, *New*)
+  and Quick Access use the same icons.
+- Views, perspectives and wizards without an own line get one by name: the `word:` lines at the end
+  of the map (e.g. a view called "ABAP Traces" gets the trace icon, "ABAP Unit" the test flask).
+  If Eclipse uses one picture for several functions, each still gets its own icon.
 - Editor tabs keep their file type icons (see above), tree contents (packages, classes, launch
   configurations) are unchanged.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.toolicons=false`.
@@ -171,8 +179,8 @@ nothing is downloaded at runtime.
 
 | Area | Result |
 |---|---|
-| Sidebars and views | rounded cards with small gaps, own slightly lighter tone `#262826`, tabs and content without borders |
-| Top bar + left sidebar | **random accent color** on every start, soft gradient |
+| Sidebars and views | rounded cards with small gaps, same color `#212121` as the editor, tabs and content without borders |
+| Top bar + gaps | **random accent color** on every start, soft gradient; the panels stay plain |
 | Status bar + right edge bar | matching **second color** in the bottom-right corner, soft gradient |
 | Buttons, checkboxes, fields, dialogs | flat Material style, focus and selection in orange |
 | UI font | Noto Sans (editors keep their font) |
@@ -191,7 +199,7 @@ nothing is downloaded at runtime.
 | Role | Color |
 |---|---|
 | Editor background | `#212121` |
-| Sidebars | `#262826`, hover `#303230` |
+| Sidebars and views | `#212121` like the editor, hover `#2A2A2A` |
 | Borders, bars | `#1A1A1A` |
 | Popups, input fields, buttons | `#2A2A2A`, hover `#323232` |
 | Selection | `#404040` |

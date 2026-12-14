@@ -4,7 +4,8 @@ Bundle-Name: Darker Material Theme
 Bundle-SymbolicName: de.devprojekte.eclipsestyle;singleton:=true
 Bundle-Version: 0.18.0
 Bundle-Vendor: DevProjekte
-Bundle-License: EPL-2.0;link="https://www.eclipse.org/legal/epl-2.0/"
+Bundle-License: EPL-2.0;link="https://www.eclipse.org/legal/epl-2.0/",
+ CC-BY-4.0;link="https://creativecommons.org/licenses/by/4.0/";description="icons/codicons"
 Require-Bundle: org.eclipse.e4.ui.css.swt.theme,
  org.eclipse.ui,
  org.eclipse.core.runtime

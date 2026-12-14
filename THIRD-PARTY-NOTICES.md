@@ -52,6 +52,10 @@ organizations. The names are used only to describe what the plugin works with or
 look is modeled after.
 
 - Visual Studio Code is a trademark of Microsoft Corporation.
+- The Codicons set in `icons/codicons` also contains logos of other products and companies
+  (e.g. GitHub, Microsoft, Azure, Copilot, OpenAI, Claude, Gemini, Twitter, Python, Ruby). They are
+  trademarks of their owners, are shipped only as part of the unmodified set and are not shown by the
+  plugin. The CC BY 4.0 license does not grant any trademark rights.
 
 The plugin does not ship any icons or files from Eclipse or SAP. It only reads the original
 icons at runtime from the installed Eclipse environment in order to recognize them.

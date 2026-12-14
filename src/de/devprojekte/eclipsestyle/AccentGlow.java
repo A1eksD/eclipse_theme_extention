@@ -54,15 +54,13 @@ import org.eclipse.ui.PlatformUI;
  *
  * A random color is picked at startup. It sits at full strength on the top
  * bar above the left sidebar, fades out to the right into the normal bar
- * color, and in the left sidebar blends smoothly from top to bottom into the
- * sidebar tone.
+ * color and runs through the gaps between the panels. The panels themselves,
+ * the left sidebar included, keep the plain sidebar tone.
  *
  * Technique: every control in these areas gets, as its background image,
  * exactly its own slice of ONE gradient computed in window coordinates. This
- * avoids edges between bar, tab row and tree. ToolBars and ToolItems are made
- * transparent so the gradient behind them shows through. Eclipse draws the
- * sidebar's tab row itself; it gets its color via a CSS rule generated at
- * runtime.
+ * avoids edges between bar and gaps. ToolBars and ToolItems are made
+ * transparent so the gradient behind them shows through.
  *
  * The macOS quirks (when a background image gets drawn) were tested and are
  * commented where they apply.
@@ -116,18 +114,13 @@ public final class AccentGlow implements IStartup {
         private static final String RIGHT_TRIM_ID = "org-eclipse-ui-trim-vertical2";
         private static final String EDITOR_AREA_ID = "org-eclipse-ui-editorss";
 
-        /** Base colors from css/darker-ui.css: top bar and sidebar. */
+        /** Base color from css/darker-ui.css: top bar. */
         private static final RGB BAR_BASE = new RGB(0x1A, 0x1A, 0x1A);
-        private static final RGB SIDEBAR_BASE = new RGB(0x26, 0x28, 0x26);
 
         private final Display display;
         private final RGB tint;
-        private final RGB tintHot;
-        /** Slightly lighter accent color for the sidebar so it stands out as a card. */
-        private final RGB cardTint;
         /** Second color for the bottom-right corner, matching the first. */
         private final RGB tint2;
-        private final Set<String> styledStackIds = new HashSet<>();
         /** Self-painted areas and their gradient image (see paintArea). */
         private final Map<Control, Area> areas = new IdentityHashMap<>();
         /** Controls with a transparent background (see glassChildren). */
@@ -138,7 +131,7 @@ public final class AccentGlow implements IStartup {
         private boolean refreshing;
 
         /** Gradient per window, for the rounded corners (RoundedPanels). */
-        private record Colors(List<Field> top, List<Field> both, List<CTabFolder> sidebar, String key) {
+        private record Colors(List<Field> both, String key) {
         }
 
         private final Map<Shell, Colors> colors = new java.util.WeakHashMap<>();
@@ -179,8 +172,6 @@ public final class AccentGlow implements IStartup {
             // calm on the dark theme and text stays readable.
             float hue = new Random().nextFloat() * 360f;
             this.tint = new RGB(hue, 0.50f, 0.36f);
-            this.cardTint = new RGB(hue, 0.46f, 0.41f);
-            this.tintHot = new RGB(hue, 0.42f, 0.48f);
             // Second color as in the Slack themes: not the same one but a
             // neighboring hue (45 degrees further on the color wheel), a bit stronger.
             // That way both match: purple -> pink, blue -> violet, green -> turquoise.
@@ -210,8 +201,7 @@ public final class AccentGlow implements IStartup {
 
                 @Override
                 public RGB card(CTabFolder folder, double x, double y) {
-                    Colors c = colors.get(folder.getShell());
-                    return c == null || !c.sidebar().contains(folder) ? null : colorAt(SIDEBAR_BASE, c.top(), x, y);
+                    return null; // all cards keep their own plain color
                 }
 
                 @Override
@@ -334,10 +324,6 @@ public final class AccentGlow implements IStartup {
             Field corner = new Field(area.width - Math.max(60, area.width / 12), Math.max(240, area.width * 32 / 100),
                     area.height - Math.max(60, area.height / 8), Math.max(220, area.height * 38 / 100), -1, tint2);
             List<Field> top = List.of(field);
-            // Sidebar: the same gradient, just a bit lighter, so its rounded corners
-            // are also visible at the top against the bar.
-            List<Field> card = List.of(new Field(field.fullX(), field.fadeWidth(), field.fullY(), field.fadeHeight(), 1,
-                    cardTint));
             List<Field> bottom = List.of(corner);
             List<Field> both = List.of(field, corner);
 
@@ -349,22 +335,28 @@ public final class AccentGlow implements IStartup {
                 paintArea(shell, bar, top, BAR_BASE, 0, wanted);
                 glassChildren(shell, bar, top, wanted);
             }
-            // Areas between the rounded panels (RoundedPanels): both colors,
-            // so the gradient runs from the bar into the sidebar without a dark seam.
+            // Areas between the rounded panels (RoundedPanels): both colors, so the
+            // gradient runs from the bar into the gaps without a dark seam.
             for (Composite gap : gaps) {
                 paintArea(shell, gap, both, BAR_BASE, 0, wanted);
             }
-            for (CTabFolder stack : left) {
-                styleStackHeader(stack);
-                // Eclipse draws the tab row (color via CSS), the plugin draws below it.
-                paintArea(shell, stack, card, SIDEBAR_BASE, stack.getTabHeight(), wanted);
-                glassChildren(shell, stack, card, wanted);
+            // The left sidebar is a card like all others: plain sidebar tone, no gradient.
+            // The toolbars in the cards (minimize/maximize, view toolbar) would otherwise
+            // show darker boxes on the card: make them transparent.
+            for (CTabFolder stack : viewStacks) {
+                clearToolBars(stack, wanted, 0);
+                RGB body = RoundedPanels.bodyColor(stack);
+                for (Control child : stack.getChildren()) {
+                    if (cssClass(child).contains("ToolbarComposite")) {
+                        cardBackground(child, body);
+                    }
+                }
             }
             // The cards' rounded corners show the same colors as the area behind them.
-            String colorKey = both + "|" + left;
+            String colorKey = both.toString();
             Colors previous = colors.get(shell);
             if (previous == null || !previous.key().equals(colorKey)) {
-                colors.put(shell, new Colors(card, both, List.copyOf(left), colorKey));
+                colors.put(shell, new Colors(both, colorKey));
                 RoundedPanels.backdropChanged(shell);
             }
         }
@@ -489,6 +481,50 @@ public final class AccentGlow implements IStartup {
                     labelGradient(shell, label, fields, wanted);
                 }
                 glassChildren(shell, child, fields, wanted);
+            }
+        }
+
+        private static final String CARD_BG_KEY = "de.devprojekte.eclipsestyle.cardBackground";
+
+        /**
+         * The view toolbar sits in a container that the dark theme colors #1A1A1A, a dark box
+         * on the card. It gets the card color; CSS sets it back on focus changes, so a paint
+         * guard sets it again.
+         */
+        private void cardBackground(Control control, RGB rgb) {
+            control.setData(CARD_BG_KEY, rgb);
+            if (!rgb.equals(control.getBackground().getRGB())) {
+                control.setBackground(new org.eclipse.swt.graphics.Color(rgb));
+            }
+            if (control.getData(GUARD_KEY + ".card") == null) {
+                control.setData(GUARD_KEY + ".card", Boolean.TRUE);
+                control.addListener(SWT.Paint, e -> {
+                    Object want = control.getData(CARD_BG_KEY);
+                    if (want instanceof RGB w && !w.equals(control.getBackground().getRGB())) {
+                        display.asyncExec(() -> {
+                            if (!control.isDisposed() && control.getData(CARD_BG_KEY) instanceof RGB again) {
+                                control.setBackground(new org.eclipse.swt.graphics.Color(again));
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
+        /** Makes the toolbars of a view stack transparent (tab row and view toolbar, not the view content). */
+        private void clearToolBars(Composite parent, Set<Control> wanted, int level) {
+            for (Control child : parent.getChildren()) {
+                if (child.isDisposed() || !child.isVisible()) {
+                    continue;
+                }
+                if (child instanceof ToolBar) {
+                    makeClear(child);
+                    wanted.add(child);
+                    tinted.add(child);
+                } else if (child instanceof Composite composite && !(child instanceof Tree)
+                        && !(child instanceof Table) && level < 3) {
+                    clearToolBars(composite, wanted, level + 1);
+                }
             }
         }
 
@@ -669,42 +705,6 @@ public final class AccentGlow implements IStartup {
 
         private static int clamp(double v) {
             return Math.max(0, Math.min(255, (int) Math.round(v)));
-        }
-
-        /**
-         * Eclipse draws the tab row itself and resets its colors from CSS on every
-         * focus change. So the accent color goes into the CSS engine here as a CSS rule
-         * for exactly this stack (an ID beats any class rule).
-         */
-        private void styleStackHeader(CTabFolder stack) {
-            String id = cssId(stack);
-            if (id == null || !id.matches("[A-Za-z0-9_-]+") || styledStackIds.contains(id)) {
-                return;
-            }
-            Object engine = display.getData(CSS_ENGINE_KEY);
-            if (engine == null) {
-                return;
-            }
-            String t = hex(cardTint);
-            String sel = "#" + id + ", #" + id + ".active, #" + id + ".active.noFocus";
-            String css = sel + " {\n"
-                    + "  swt-unselected-tabs-color: " + t + ";\n"
-                    + "  swt-selected-tab-fill: " + t + ";\n"
-                    + "  swt-tab-outline: " + t + ";\n"
-                    + "  swt-outer-keyline-color: " + t + ";\n"
-                    + "  swt-inner-keyline-color: " + t + ";\n"
-                    + "  swt-unselected-hot-tab-color-background: " + hex(tintHot) + ";\n"
-                    + "}\n";
-            try {
-                Method parse = engine.getClass().getMethod("parseStyleSheet", java.io.Reader.class);
-                parse.invoke(engine, new StringReader(css));
-                Method apply = engine.getClass().getMethod("applyStyles", Object.class, boolean.class);
-                apply.invoke(engine, stack, Boolean.FALSE);
-                styledStackIds.add(id);
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                Platform.getLog(AccentGlow.class).warn("Accent color for tab row not set: " + e);
-                styledStackIds.add(id); // do not retry on every refresh
-            }
         }
 
         /** Lets the CSS engine give the control back its normal colors. */

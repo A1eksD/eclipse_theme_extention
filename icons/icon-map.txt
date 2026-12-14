@@ -6,6 +6,8 @@
 #           items Eclipse gives no id, or menu:<text> for such menu entries.
 #           Show View / Show In entries use the view's own entry.
 #   icon  - file name in icons/codicons/ without ".svg"
+#           word:<word> is the fallback for views, perspectives and wizards
+#           without an entry: the first word (in file order) found in the name.
 #   color - fg (default), dim, green, red, blue, amber, yellow, purple, teal, orange
 # A view id with a secondary id (e.g. "view:ID1") is looked up without it.
 
@@ -63,7 +65,10 @@ com.sap.adt.tm.ui.tmview = send
 
 # ---------------------------------------------------------------- perspectives
 org.eclipse.jdt.ui.JavaPerspective = coffee amber
-org.eclipse.jdt.ui.JavaBrowsingPerspective = coffee amber
+org.eclipse.jdt.ui.JavaBrowsingPerspective = library amber
+org.eclipse.jdt.ui.JavaHierarchyPerspective = type-hierarchy amber
+org.eclipse.mylyn.tasks.ui.perspectives.planning = calendar
+com.sap.mts.aci.ui.ACIPerspective = plug blue
 org.eclipse.ui.resourcePerspective = folder
 org.eclipse.debug.ui.DebugPerspective = debug-alt green
 org.eclipse.egit.ui.GitRepositoryExploring = git-branch orange
@@ -112,6 +117,8 @@ org.eclipse.tips.ide.tip.tool = lightbulb yellow
 org.eclipse.egit.ui.commit.OpenCommitAction = git-commit
 tip:access commands and other items = search
 tip:cancel current operation = stop-circle red
+tip:cancel operation = stop-circle red
+tip:help = question
 tip:shows background operations in progress view = loading
 
 # ---------------------------------------------------------------- debugging
@@ -329,3 +336,138 @@ org.eclipse.jdt.bcoview.views.BytecodeOutlineView = file-binary
 org.eclipse.ui.views.minimap.MinimapView = map
 org.eclipse.ui.views.minimap.view = map
 menu:open setup = settings
+
+# ---------------------------------------------------------------- fallback by name
+# Views, perspectives and wizards without an own line above get the icon of the first
+# word found in their name (start of a word, case ignored). Specific words come first.
+word:tip = lightbulb yellow
+word:quick assist = lightbulb yellow
+word:miniature = preview
+word:sap gui = window
+word:bytecode = file-binary
+word:semantic = cloud
+word:category = folder
+word:breakpoint = circle-filled red
+word:logpoint = debug-breakpoint-log red
+word:exception = bracket-error red
+word:memory = chip
+word:variable = symbol-variable
+word:table = table
+word:debug = debug-alt green
+word:abap unit = beaker green
+word:test = beaker green
+word:junit = beaker green
+word:coverage = coverage
+word:profil = flame orange
+word:trace = pulse
+word:performance = dashboard
+word:sql monitor = dashboard
+word:snapshot = device-camera
+word:expression = eye
+word:register = symbol-numeric
+word:module = package
+word:console = terminal
+word:terminal = terminal
+word:log = output
+word:git = git-branch orange
+word:rebase = git-merge
+word:reflog = versions
+word:staging = git-commit
+word:compare = diff
+word:patch = diff
+word:history = history
+word:synchroniz = sync
+word:repositor = repo
+word:hierarchy = type-hierarchy
+word:call = call-incoming
+word:search = search
+word:problem = warning
+word:exemption = shield
+word:transport = send
+word:outline = list-tree
+word:propert = symbol-property
+word:minimap = map
+word:thumbnail = preview
+word:javadoc = book
+word:doc = book
+word:help = question
+word:cheat = mortar-board
+word:welcome = home
+word:relation = references
+word:dependenc = references
+word:network = references
+word:object set = layers
+word:working set = layers
+word:task = tasklist
+word:planning = calendar
+word:bookmark = bookmark
+word:template = symbol-snippet
+word:snippet = symbol-snippet
+word:palette = paintcan
+word:preview = database
+word:sql = database
+word:data = database
+word:feed = rss
+word:people = organization
+word:review = code-review
+word:maven = package orange
+word:gradle = tools
+word:build = tools
+word:ant = tools
+word:lifecycle = sync
+word:execution = run-all
+word:launch = play green
+word:language server = server
+word:service = server
+word:registry = server
+word:server = server
+word:integration = plug blue
+word:chat = sparkle purple
+word:joule = sparkle purple
+word:progress = loading
+word:notification = bell
+word:browser = globe
+word:web = globe
+word:url = link
+word:access control = shield
+word:dcl = shield
+word:authoriz = key
+word:enhancement = extensions
+word:badi = extensions
+word:business object = symbol-structure purple
+word:behavior = symbol-event purple
+word:cds = symbol-structure purple
+word:ddl = symbol-structure purple
+word:structure = symbol-structure
+word:domain = symbol-field
+word:data element = symbol-field
+word:type = symbol-class
+word:class = symbol-class blue
+word:interface = symbol-interface green
+word:enum = symbol-enum amber
+word:record = symbol-structure purple
+word:annotation = mention
+word:function = symbol-method purple
+word:method = symbol-method purple
+word:message = comment
+word:transformation = arrow-swap
+word:program = file-code
+word:include = file-code
+word:source = file-code
+word:package = package amber
+word:project = project
+word:folder = folder
+word:resource = folder
+word:navigator = folder
+word:explorer = folder
+word:jar = file-zip
+word:zip = file-zip
+word:archive = file-zip
+word:import = cloud-download
+word:export = export
+word:preference = settings-gear
+word:setup = settings
+word:query = filter
+word:file = new-file
+word:abap = code blue
+word:java = coffee amber

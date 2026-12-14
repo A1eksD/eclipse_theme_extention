@@ -419,7 +419,7 @@ final class RoundedPanels {
      * Color Eclipse uses to fill the area below the tabs (CSS swt-selected-tab-fill).
      * getBackground() returns a different color there (measured), so read it from the renderer.
      */
-    private static RGB bodyColor(CTabFolder folder) {
+    static RGB bodyColor(CTabFolder folder) {
         try {
             Object renderer = folder.getRenderer();
             for (Class<?> c = renderer.getClass(); c != null; c = c.getSuperclass()) {

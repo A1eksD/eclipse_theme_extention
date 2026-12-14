@@ -40,7 +40,11 @@ import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.MenuItem;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.ToolBar;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.ToolItem;
+import org.eclipse.swt.widgets.Tree;
+import org.eclipse.swt.widgets.TreeItem;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
@@ -62,10 +66,15 @@ final class ModernIcons {
     private static final boolean DEBUG = Boolean.getBoolean("de.devprojekte.eclipsestyle.debug");
     private static final int SIZE = 16;
     private static final String DISABLED = "disabled";
+    /**
+     * Disabled icons: the normal icon color at reduced opacity (like IntelliJ), so they blend
+     * with whatever is behind them (dark bar, accent gradient) and stay visible but muted.
+     */
+    private static final String DISABLED_OPACITY = "0.6";
     private static final String MENU_KEY = "de.devprojekte.eclipsestyle.modernIcons";
 
     private static final Map<String, String> COLORS = Map.ofEntries(
-            Map.entry("fg", "#CED0D6"), Map.entry("dim", "#8C9099"), Map.entry(DISABLED, "#5A5D63"),
+            Map.entry("fg", "#CED0D6"), Map.entry("dim", "#8C9099"), Map.entry(DISABLED, "#CED0D6"),
             Map.entry("green", "#5FB865"), Map.entry("red", "#E06C75"), Map.entry("blue", "#548AF7"),
             Map.entry("amber", "#D9A343"), Map.entry("yellow", "#E5C07B"), Map.entry("purple", "#B07FE0"),
             Map.entry("teal", "#4FB5A5"), Map.entry("orange", "#E08855"));
@@ -77,6 +86,8 @@ final class ModernIcons {
     private final Bundle bundle;
     private final File cache;
     private final Map<String, Target> map = new HashMap<>();
+    /** "word:" entries in file order: a view, perspective or wizard whose name contains the word. */
+    private final List<Map.Entry<java.util.regex.Pattern, Target>> words = new ArrayList<>();
     /** Our own images, by icon and color. */
     private final Map<String, Image> images = new HashMap<>();
     /** Images we created; never replaced again. */
@@ -137,7 +148,11 @@ final class ModernIcons {
                 }
                 String key = line.substring(0, eq).trim();
                 String[] value = line.substring(eq + 1).trim().split("\\s+");
-                if (!key.isEmpty() && !value[0].isEmpty()) {
+                if (key.startsWith("word:") && !value[0].isEmpty()) {
+                    String word = normalize(key.substring(5));
+                    words.add(Map.entry(java.util.regex.Pattern.compile("(^|[^\\p{L}\\p{N}])"
+                            + java.util.regex.Pattern.quote(word)), new Target(value[0], value.length > 1 ? value[1] : "fg")));
+                } else if (!key.isEmpty() && !value[0].isEmpty()) {
                     map.put(key.startsWith("tip:") ? "tip:" + normalize(key.substring(4))
                             : key.startsWith("menu:") ? "menu:" + normalize(key.substring(5)) : key,
                             new Target(value[0], value.length > 1 ? value[1] : "fg"));
@@ -152,7 +167,8 @@ final class ModernIcons {
     // ------------------------------------------------------------ Finding
 
     private void onPaint(Event event) {
-        if ((event.widget instanceof ToolBar || event.widget instanceof CTabFolder)
+        if ((event.widget instanceof ToolBar || event.widget instanceof CTabFolder
+                || event.widget instanceof Tree || event.widget instanceof Table)
                 && pending.add((Control) event.widget)) {
             Control control = (Control) event.widget;
             display.timerExec(80, () -> {
@@ -196,6 +212,10 @@ final class ModernIcons {
                 if (target == null) {
                     target = byMenuText(item.getText());
                 }
+                if (target == null && item.getData() != null
+                        && item.getData().getClass().getSimpleName().matches("ShowViewMenu|ShowInMenu|NewWizardMenu|.*Perspective.*")) {
+                    target = byWords(item.getText());
+                }
                 if (target != null) {
                     Image shown = apply(image, target, target.color());
                     applied.put(item, shown);
@@ -233,6 +253,17 @@ final class ModernIcons {
                 for (CTabItem item : folder.getItems()) {
                     scan(item);
                 }
+            } else if (control instanceof Table table) {
+                int top = table.getTopIndex();
+                int end = Math.min(table.getItemCount(), top + 200);
+                for (int i = top; i < end; i++) {
+                    scanRow(table.getItem(i));
+                }
+            } else if (control instanceof Tree tree) {
+                int[] budget = { 400 };
+                for (TreeItem item : tree.getItems()) {
+                    scanTree(item, budget);
+                }
             }
         } catch (RuntimeException e) {
             if (DEBUG) {
@@ -248,6 +279,10 @@ final class ModernIcons {
             return;
         }
         Target target = find(item.getData(), item.getToolTipText());
+        if (target == null && isModel(item.getData())) {
+            Object label = call(item.getData(), "getLocalizedLabel");
+            target = byWords(label instanceof String l ? l : item.getToolTipText());
+        }
         if (target == null) {
             return;
         }
@@ -271,6 +306,99 @@ final class ModernIcons {
         item.setImage(shown);
     }
 
+    private void scanTree(TreeItem item, int[] budget) {
+        if (--budget[0] < 0) {
+            return;
+        }
+        scanRow(item);
+        if (item.getExpanded()) {
+            for (TreeItem child : item.getItems()) {
+                scanTree(child, budget);
+            }
+        }
+    }
+
+    /**
+     * Rows of the dialogs that list perspectives, views and wizards (Open Perspective,
+     * Show View, New, Quick Access). Other trees (Package Explorer & co.) are left alone:
+     * only rows whose element is such a descriptor are touched.
+     */
+    private void scanRow(org.eclipse.swt.widgets.Item item) {
+        Image image = item.getImage();
+        if (image == null || own.containsKey(image) || applied.get(item) == image) {
+            return;
+        }
+        Object data = item.getData();
+        if (data == null) {
+            return;
+        }
+        String type = data.getClass().getSimpleName();
+        if (type.equals("QuickAccessEntry")) {
+            data = field(data, "element");
+            if (data == null) {
+                return;
+            }
+        } else if (!(type.contains("Descriptor") || type.contains("WizardElement") || type.contains("Perspective"))
+                || type.contains("Collection") || type.contains("Category")) {
+            return;
+        }
+        Target target = find(data, null);
+        if (target == null && !type.equals("QuickAccessEntry")) {
+            target = byWords(item.getText());
+        }
+        if (target == null) {
+            return;
+        }
+        Image shown = apply(image, target, target.color());
+        applied.put(item, shown);
+        if (shown == image) {
+            if (item instanceof TreeItem t) {
+                t.setImage(blank());
+            } else if (item instanceof TableItem t) {
+                t.setImage(blank());
+            }
+        }
+        if (item instanceof TreeItem t) {
+            t.setImage(shown);
+        } else if (item instanceof TableItem t) {
+            t.setImage(shown);
+        }
+    }
+
+    private static Object field(Object o, String name) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(o);
+            } catch (NoSuchFieldException e) {
+                // superclass
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /** The first "word:" entry found in a name, e.g. "ABAP Unit" -> beaker. */
+    private Target byWords(String label) {
+        if (label == null || label.isEmpty()) {
+            return null;
+        }
+        int tab = label.indexOf('\t');
+        String text = normalize(tab >= 0 ? label.substring(0, tab) : label);
+        for (Map.Entry<java.util.regex.Pattern, Target> e : words) {
+            if (e.getKey().matcher(text).find()) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    private static boolean isModel(Object data) {
+        return data != null && data.getClass().getName().startsWith("org.eclipse.e4.ui.model");
+    }
+
     private void scan(CTabItem item) {
         Image image = item.getImage();
         if (image == null || own.containsKey(image)) {
@@ -285,6 +413,9 @@ final class ModernIcons {
             return;
         }
         Target target = find(model, null);
+        if (target == null) {
+            target = byWords(item.getText());
+        }
         if (target != null) {
             Image shown = apply(image, target, target.color());
             if (shown == image) {
@@ -300,14 +431,22 @@ final class ModernIcons {
      * otherwise one of our images (or, if loading failed, the unchanged image).
      */
     private Image apply(Image image, Target target, String color) {
-        if (done.containsKey(image)) {
-            return image; // already ours (the first item with this image decided)
+        String key = target.icon() + " " + color;
+        String before = done.get(image);
+        if (before != null) {
+            if (before.equals(key)) {
+                return image;
+            }
+            // Eclipse uses one image for several functions (e.g. a generic view icon):
+            // the first one changed the image itself, the others get their own copy.
+            Image ours = image(target.icon(), color);
+            return ours != null ? ours : image;
         }
         if (transplant && !image.isDisposed()) {
             Image donor = create(target.icon(), color);
             if (donor != null) {
                 FolderIcons.Transplant.into(image, donor);
-                done.put(image, target.icon() + " " + color);
+                done.put(image, key);
                 return image;
             }
         }
@@ -480,7 +619,9 @@ final class ModernIcons {
     /** The Codicon with our color and a size of 16, written once to the state folder. */
     private File recolored(String icon, String color) {
         String hex = COLORS.getOrDefault(color, COLORS.get("fg"));
-        File file = new File(cache, icon + "-" + hex.substring(1).toLowerCase(Locale.ROOT) + ".svg");
+        boolean faded = DISABLED.equals(color);
+        File file = new File(cache, icon + "-" + hex.substring(1).toLowerCase(Locale.ROOT)
+                + (faded ? "-a" + DISABLED_OPACITY.substring(2) : "") + ".svg");
         if (file.isFile()) {
             return file;
         }
@@ -498,6 +639,13 @@ final class ModernIcons {
                         .replaceFirst("\\swidth=\"[^\"]*\"", " width=\"" + SIZE + "\"")
                         .replaceFirst("\\sheight=\"[^\"]*\"", " height=\"" + SIZE + "\"");
                 svg = head + svg.substring(end);
+                if (faded) {
+                    int close = svg.lastIndexOf("</svg>");
+                    if (close > end) {
+                        svg = svg.substring(0, end + 1) + "<g opacity=\"" + DISABLED_OPACITY + "\">"
+                                + svg.substring(end + 1, close) + "</g>" + svg.substring(close);
+                    }
+                }
             }
             cache.mkdirs();
             File tmp = new File(cache, file.getName() + ".tmp");

@@ -33,7 +33,58 @@ final class IconDump {
     }
 
     static void schedule(Display display, String dir) {
-        display.timerExec(12000, () -> dump(display, new File(dir)));
+        display.timerExec(12000, () -> {
+            dump(display, new File(dir));
+            if (Boolean.getBoolean("de.devprojekte.eclipsestyle.dumpdialogs")) {
+                dialogs(display, new File(dir), 0);
+            }
+        });
+    }
+
+    private static final String[] DIALOGS = { "org.eclipse.ui.perspectives.showPerspective",
+            "org.eclipse.ui.views.showView", "org.eclipse.ui.newWizard" };
+
+    /** Opens the dialogs that list perspectives, views and wizards, dumps their rows, closes them. */
+    private static void dialogs(Display display, File dir, int i) {
+        if (i >= DIALOGS.length) {
+            System.out.println("ICONDUMP dialogs done");
+            return;
+        }
+        display.timerExec(2000, () -> {
+            display.timerExec(2500, () -> {
+                Shell shell = display.getActiveShell();
+                if (shell != null) {
+                    expand(shell);
+                }
+            });
+            display.timerExec(5000, () -> {
+                Shell shell = display.getActiveShell();
+                System.out.println("ICONDUMP dialog open " + DIALOGS[i]);
+                if (shell != null) {
+                    File sub = new File(dir, "dialog" + i);
+                    sub.mkdirs();
+                    try (PrintWriter out = new PrintWriter(new File(sub, "icons.txt"), "UTF-8")) {
+                        walk(shell, sub, out, new HashSet<>(), new int[] { 0 });
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+            });
+            display.timerExec(9000, () -> {
+                Shell shell = display.getActiveShell();
+                if (shell != null && shell.getParent() != null) {
+                    shell.close();
+                }
+            });
+            try {
+                org.eclipse.ui.handlers.IHandlerService handlers = org.eclipse.ui.PlatformUI.getWorkbench()
+                        .getService(org.eclipse.ui.handlers.IHandlerService.class);
+                handlers.executeCommand(DIALOGS[i], null);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            dialogs(display, dir, i + 1);
+        });
     }
 
     private static void dump(Display display, File dir) {
@@ -73,6 +124,22 @@ final class IconDump {
                 save(item.getImage(), "tab", describe(part) + " | " + item.getText(), dir, out, seen, n);
             }
         }
+        if (c instanceof org.eclipse.swt.widgets.Table table) {
+            for (org.eclipse.swt.widgets.TableItem item : table.getItems()) {
+                save(item.getImage(), "row", describe(item.getData()) + " | " + item.getText(), dir, out, seen, n);
+            }
+        }
+        if (c instanceof org.eclipse.swt.widgets.Tree tree) {
+            for (org.eclipse.swt.widgets.TreeItem item : tree.getItems()) {
+                save(item.getImage(), "row", describe(item.getData()) + " | " + item.getText(), dir, out, seen, n);
+                if (item.getExpanded()) {
+                    for (org.eclipse.swt.widgets.TreeItem child : item.getItems()) {
+                        save(child.getImage(), "row", describe(child.getData()) + " | " + child.getText(), dir, out,
+                                seen, n);
+                    }
+                }
+            }
+        }
         if (c instanceof Composite k) {
             for (Control child : k.getChildren()) {
                 walk(child, dir, out, seen, n);
@@ -94,6 +161,22 @@ final class IconDump {
             menu(item.getMenu(), path + ">" + item.getText(), dir, out, seen, n);
         }
         menu.notifyListeners(SWT.Hide, new org.eclipse.swt.widgets.Event());
+    }
+
+    private static void expand(Control c) {
+        if (c instanceof org.eclipse.swt.widgets.Tree tree) {
+            for (org.eclipse.swt.widgets.TreeItem item : tree.getItems()) {
+                org.eclipse.swt.widgets.Event e = new org.eclipse.swt.widgets.Event();
+                e.item = item;
+                tree.notifyListeners(SWT.Expand, e);
+                item.setExpanded(true);
+            }
+        }
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                expand(child);
+            }
+        }
     }
 
     private static String describe(Object data) {
