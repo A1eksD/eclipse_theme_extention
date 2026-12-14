@@ -25,6 +25,7 @@ import org.eclipse.swt.custom.CCombo;
 import org.eclipse.swt.custom.CLabel;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.StyledText;
+import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.PaletteData;
@@ -88,6 +89,9 @@ public final class AccentGlow implements IStartup {
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.icons"))) {
                 FolderIcons.install(display);
             }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.rounded"))) {
+                RoundedPanels.install(display);
+            }
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.glow"))) {
                 new Painter(display).install();
             }
@@ -100,6 +104,8 @@ public final class AccentGlow implements IStartup {
         private static final String CSS_CLASS_KEY = "org.eclipse.e4.ui.css.CssClassName";
         private static final String CSS_ENGINE_KEY = "org.eclipse.e4.ui.css.core.engine";
         private static final String MAIN_TOOLBAR_ID = "org-eclipse-ui-main-toolbar";
+        /** Layout der Behaelter, deren Flaeche zwischen den Bereichen sichtbar ist. */
+        private static final String SASH_LAYOUT = "org.eclipse.e4.ui.workbench.renderers.swt.SashLayout";
         /** Untere Leiste (Statuszeile) und rechte Randleiste: dort liegt die zweite Farbe. */
         private static final String STATUS_TRIM_ID = "org-eclipse-ui-trim-status";
         private static final String RIGHT_TRIM_ID = "org-eclipse-ui-trim-vertical2";
@@ -112,16 +118,28 @@ public final class AccentGlow implements IStartup {
         private final Display display;
         private final RGB tint;
         private final RGB tintHot;
+        /** Etwas hellere Akzentfarbe fuer die Seitenleiste, damit sie sich als Karte abhebt. */
+        private final RGB cardTint;
         /** Zweite Farbe fuer die Ecke unten rechts, passend zur ersten. */
         private final RGB tint2;
         private final Set<String> styledStackIds = new HashSet<>();
-        private final Map<Control, Applied> applied = new IdentityHashMap<>();
+        /** Selbst gezeichnete Flaechen und ihr Verlaufsbild (siehe paintArea). */
+        private final Map<Control, Area> areas = new IdentityHashMap<>();
+        /** Steuerelemente mit durchsichtigem Hintergrund (siehe glassChildren). */
+        private final Set<Control> glassed = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        private Image glass;
         private final Set<Control> tinted = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         private final Runnable refresh = this::refresh;
         private boolean refreshing;
 
-        /** Was ein Steuerelement zuletzt bekommen hat, damit nichts doppelt gerechnet wird. */
-        private record Applied(Image image, String key) {
+        /** Verlauf je Fenster, fuer die runden Ecken (RoundedPanels). */
+        private record Colors(List<Field> top, List<Field> both, List<CTabFolder> sidebar, String key) {
+        }
+
+        private final Map<Shell, Colors> colors = new java.util.WeakHashMap<>();
+
+        /** Verlaufsbild einer Flaeche, ab Zeile fromY; key verhindert doppeltes Rechnen. */
+        private record Area(Image image, String key, int fromY) {
         }
 
         /**
@@ -156,7 +174,8 @@ public final class AccentGlow implements IStartup {
             // auf dem dunklen Theme ruhig wirkt und Text gut lesbar bleibt.
             float hue = new Random().nextFloat() * 360f;
             this.tint = new RGB(hue, 0.50f, 0.36f);
-            this.tintHot = new RGB(hue, 0.45f, 0.44f);
+            this.cardTint = new RGB(hue, 0.46f, 0.41f);
+            this.tintHot = new RGB(hue, 0.42f, 0.48f);
             // Zweite Farbe wie bei den Slack-Themes: nicht dieselbe, sondern ein
             // Nachbarton (45 Grad weiter auf dem Farbkreis), etwas kraeftiger.
             // So passen beide zusammen: Lila -> Pink, Blau -> Violett, Gruen -> Tuerkis.
@@ -177,6 +196,24 @@ public final class AccentGlow implements IStartup {
             display.addFilter(SWT.Move, schedule);
             // CSS faerbt bei Fokuswechseln neu ein; danach den Verlauf erneuern.
             display.addFilter(SWT.FocusIn, schedule);
+            RoundedPanels.backdrop = new RoundedPanels.Backdrop() {
+                @Override
+                public RGB gap(Shell shell, double x, double y) {
+                    Colors c = colors.get(shell);
+                    return c == null ? BAR_BASE : colorAt(BAR_BASE, c.both(), x, y);
+                }
+
+                @Override
+                public RGB card(CTabFolder folder, double x, double y) {
+                    Colors c = colors.get(folder.getShell());
+                    return c == null || !c.sidebar().contains(folder) ? null : colorAt(SIDEBAR_BASE, c.top(), x, y);
+                }
+
+                @Override
+                public void paint(CTabFolder folder, GC gc) {
+                    drawArea(folder, gc);
+                }
+            };
             refresh();
         }
 
@@ -210,19 +247,30 @@ public final class AccentGlow implements IStartup {
                     }
                 }
                 // Steuerelemente, die nicht mehr im Bereich liegen, zuruecksetzen.
-                for (var it = applied.entrySet().iterator(); it.hasNext();) {
-                    var entry = it.next();
-                    Control control = entry.getKey();
+                for (var it = glassed.iterator(); it.hasNext();) {
+                    Control control = it.next();
                     if (control.isDisposed()) {
-                        entry.getValue().image().dispose();
                         it.remove();
                     } else if (!wanted.contains(control)) {
-                        if (control.getBackgroundImage() == entry.getValue().image()) {
+                        it.remove();
+                        if (control.getBackgroundImage() == glass) {
                             control.setBackgroundImage(null);
-                            restyle(control);
                         }
+                        if (control instanceof CLabel label) {
+                            label.setBackground((Image) null);
+                        }
+                        restyle(control);
+                    }
+                }
+                for (var it = areas.entrySet().iterator(); it.hasNext();) {
+                    var entry = it.next();
+                    Control control = entry.getKey();
+                    if (control.isDisposed() || !wanted.contains(control)) {
                         entry.getValue().image().dispose();
                         it.remove();
+                        if (!control.isDisposed()) {
+                            control.redraw();
+                        }
                     }
                 }
             } finally {
@@ -238,8 +286,9 @@ public final class AccentGlow implements IStartup {
             List<Control> topBars = new ArrayList<>();
             List<Control> bottomBars = new ArrayList<>();
             List<CTabFolder> viewStacks = new ArrayList<>();
+            List<Composite> gaps = new ArrayList<>();
             Control[] editorArea = new Control[1];
-            collect(shell, topBars, bottomBars, viewStacks, editorArea);
+            collect(shell, topBars, bottomBars, viewStacks, gaps, editorArea);
 
             int editorLeft = editorArea[0] != null && editorArea[0].isVisible()
                     ? toShell(shell, editorArea[0]).x
@@ -278,24 +327,45 @@ public final class AccentGlow implements IStartup {
             // ueber gut ein Drittel der Breite und nach oben ueber gut ein Drittel der Hoehe weich aus.
             Field corner = new Field(area.width - Math.max(60, area.width / 12), Math.max(240, area.width * 32 / 100),
                     area.height - Math.max(60, area.height / 8), Math.max(220, area.height * 38 / 100), -1, tint2);
-            for (Control bar : bottomBars) {
-                paintTree(shell, bar, corner, BAR_BASE, wanted);
-            }
+            List<Field> top = List.of(field);
+            // Seitenleiste: derselbe Verlauf, nur etwas heller, damit ihre runden Ecken
+            // auch oben vor der Leiste zu sehen sind.
+            List<Field> card = List.of(new Field(field.fullX(), field.fadeWidth(), field.fullY(), field.fadeHeight(), 1,
+                    cardTint));
+            List<Field> bottom = List.of(corner);
+            List<Field> both = List.of(field, corner);
 
+            for (Control bar : bottomBars) {
+                paintArea(shell, bar, bottom, BAR_BASE, 0, wanted);
+                glassChildren(shell, bar, bottom, wanted);
+            }
             for (Control bar : topBars) {
-                paintTree(shell, bar, field, BAR_BASE, wanted);
+                paintArea(shell, bar, top, BAR_BASE, 0, wanted);
+                glassChildren(shell, bar, top, wanted);
+            }
+            // Flaechen zwischen den abgerundeten Bereichen (RoundedPanels): beide Farben,
+            // damit der Verlauf von der Leiste ohne dunkle Fuge in die Seitenleiste laeuft.
+            for (Composite gap : gaps) {
+                paintArea(shell, gap, both, BAR_BASE, 0, wanted);
             }
             for (CTabFolder stack : left) {
                 styleStackHeader(stack);
-                for (Control child : stack.getChildren()) {
-                    paintTree(shell, child, field, SIDEBAR_BASE, wanted);
-                }
+                // Die Tab-Zeile zeichnet Eclipse (Farbe per CSS), darunter das Plugin.
+                paintArea(shell, stack, card, SIDEBAR_BASE, stack.getTabHeight(), wanted);
+                glassChildren(shell, stack, card, wanted);
+            }
+            // Die runden Ecken der Karten zeigen dieselben Farben wie die Flaeche dahinter.
+            String colorKey = both + "|" + left;
+            Colors previous = colors.get(shell);
+            if (previous == null || !previous.key().equals(colorKey)) {
+                colors.put(shell, new Colors(card, both, List.copyOf(left), colorKey));
+                RoundedPanels.backdropChanged(shell);
             }
         }
 
         /** Sucht obere Leiste, View-Stapel und Editorbereich. */
         private void collect(Composite parent, List<Control> topBars, List<Control> bottomBars,
-                List<CTabFolder> viewStacks, Control[] editorArea) {
+                List<CTabFolder> viewStacks, List<Composite> gaps, Control[] editorArea) {
             for (Control child : parent.getChildren()) {
                 if (!child.isVisible()) {
                     continue;
@@ -319,131 +389,223 @@ public final class AccentGlow implements IStartup {
                     continue;
                 }
                 if (child instanceof Composite composite && !(child instanceof CTabFolder)) {
-                    collect(composite, topBars, bottomBars, viewStacks, editorArea);
+                    if (composite.getLayout() != null
+                            && SASH_LAYOUT.equals(composite.getLayout().getClass().getName())) {
+                        gaps.add(composite);
+                    }
+                    collect(composite, topBars, bottomBars, viewStacks, gaps, editorArea);
                 }
             }
         }
 
-        /** Gibt dem Steuerelement und allen Kindern ihren Ausschnitt des Verlaufs. */
-        private void paintTree(Shell shell, Control control, Field field, RGB fallback, Set<Control> wanted) {
-            if (control.isDisposed() || !control.isVisible() || isInput(control)) {
-                return;
-            }
+        private static final String AREA_PAINT_KEY = "de.devprojekte.eclipsestyle.areaPaint";
+
+        /**
+         * Malt den Verlauf direkt in das Paint-Ereignis einer Flaeche (Leiste, Abstand,
+         * Seitenleiste), ab Zeile fromY. Alles darin wird durchsichtig (glassChildren).
+         *
+         * Warum nicht einfach ein Hintergrundbild: macOS richtet ein Hintergrundbild
+         * an der naechsten Flaeche mit eigener Core-Animation-Ebene aus, und welche das
+         * ist, entscheidet macOS selbst (gemessen: mal das Fenster, mal der Tab-Stapel).
+         * Dann erschien der Verlauf je nach Fenster verschoben oder umgekehrt. Selbst
+         * gezeichnet liegt er immer genau richtig.
+         */
+        private void paintArea(Shell shell, Control control, List<Field> fields, RGB base, int fromY,
+                Set<Control> wanted) {
             Point size = control.getSize();
-            if (control instanceof ToolBar || control instanceof Tree || control instanceof Table) {
-                // Diese Elemente bekommen kein eigenes Bild, sondern werden durchsichtig:
-                // Der Verlauf des Behaelters dahinter scheint durch und bleibt stehen, auch
-                // wenn der Baum aufgeklappt oder gescrollt wird. (Ein eigenes Bild im Baum
-                // wuerde auf macOS mit dem Inhalt mitwandern.)
-                makeClear(control);
-                wanted.add(control);
-                tinted.add(control);
+            if (control.isDisposed() || !control.isVisible() || size.x <= 0 || size.y - fromY <= 0) {
                 return;
             }
-            if (size.x > 0 && size.y > 0) {
-                Rectangle r = toShell(shell, control);
-                RGB base = fallback;
-                // macOS (ausprobiert): Behaelter zeichnen ihr Hintergrundbild nur mit eigener Farbe.
-                if (!OwnBackground.hasOwnBackground(control)) {
-                    control.setBackground(baseColor(fallback));
-                }
-                // Durchsichtige Baeume/Tabellen zeigen das Bild ihres Behaelters auf macOS um die
-                // Hoehe der Titelleiste versetzt (ausprobiert). Das Bild wird deshalb um diese
-                // Hoehe laenger und unterhalb des Baumanfangs entsprechend verschoben, damit der
-                // Verlauf innen und aussen genau aneinander passt und nichts umbricht.
-                int treeTop = -1;
-                if (control instanceof Composite composite) {
-                    for (Control child : composite.getChildren()) {
-                        if (child.isVisible() && (child instanceof Tree || child instanceof Table)) {
-                            int top = child.getLocation().y;
-                            treeTop = treeTop < 0 ? top : Math.min(treeTop, top);
-                        }
-                    }
-                }
-                int shift = treeTop >= 0 ? titleBarOffset(shell) : 0;
-                String key = r.x + "," + r.y + "," + size.x + "," + size.y + "|" + treeTop + "," + shift
-                        + "|" + base + "|" + field;
-                Applied previous = applied.get(control);
-                wanted.add(control);
-                if (previous == null || !previous.key().equals(key)
-                        || control.getBackgroundImage() != previous.image()) {
-                    Image image = gradientImage(r.x, r.y, size.x, size.y, treeTop, shift, base, field);
-                    control.setBackgroundImage(image);
-                    control.redraw(); // macOS zeichnet sonst erst beim naechsten Hover neu
-                    if (previous != null) {
-                        previous.image().dispose();
-                    }
-                    applied.put(control, new Applied(image, key));
-                }
-                // CLabel (z. B. "Writable", "Insert" in der Statuszeile) zeichnet nur sein
-                // eigenes Hintergrundbild, nicht das von Control; und CSS loescht es bei jeder
-                // neuen Farbe. Deshalb bei jedem Durchlauf erneut setzen.
-                if (control instanceof CLabel label) {
-                    label.setBackground(applied.get(control).image());
-                }
+            wanted.add(control);
+            if (control.getBackgroundImage() != null) {
+                control.setBackgroundImage(null);
             }
-            if (control instanceof Composite composite) {
-                for (Control child : composite.getChildren()) {
-                    paintTree(shell, child, field, fallback, wanted);
-                }
+            Rectangle r = toShell(shell, control);
+            String key = r + "|" + fromY + "|" + base + "|" + fields;
+            Area previous = areas.get(control);
+            if (previous != null && previous.key().equals(key)) {
+                return;
+            }
+            Image image = gradientImage(r.x, r.y + fromY, size.x, size.y - fromY, base, fields);
+            areas.put(control, new Area(image, key, fromY));
+            if (previous != null) {
+                previous.image().dispose();
+            }
+            boolean card = control instanceof CTabFolder && RoundedPanels.isCard(control);
+            if (!card && control.getData(AREA_PAINT_KEY) == null) {
+                // Runde Karten rufen paintArea selbst vor ihren Ecken auf (siehe install).
+                control.setData(AREA_PAINT_KEY, Boolean.TRUE);
+                control.addListener(SWT.Paint, e -> drawArea(control, e.gc));
+            }
+            control.redraw();
+        }
+
+        private void drawArea(Control control, GC gc) {
+            Area current = areas.get(control);
+            if (current != null && !current.image().isDisposed()) {
+                gc.drawImage(current.image(), 0, current.fromY());
             }
         }
 
+        /**
+         * Alles in einer selbst gezeichneten Flaeche wird durchsichtig, damit der
+         * Verlauf dahinter durchscheint: Behaelter und Beschriftungen bekommen ein
+         * leeres (durchsichtiges) Hintergrundbild statt ihrer CSS-Farbe, Baeume,
+         * Tabellen und Toolbars zeichnen gar keinen Hintergrund.
+         */
+        private void glassChildren(Shell shell, Control parent, List<Field> fields, Set<Control> wanted) {
+            if (!(parent instanceof Composite composite)) {
+                return;
+            }
+            for (Control child : composite.getChildren()) {
+                if (child.isDisposed() || !child.isVisible() || isInput(child)
+                        || child.getData(RoundedPanels.MASK_KEY) != null) {
+                    continue;
+                }
+                if (child instanceof ToolBar || child instanceof Tree || child instanceof Table) {
+                    makeClear(child);
+                    wanted.add(child);
+                    tinted.add(child);
+                    continue;
+                }
+                wanted.add(child);
+                glassed.add(child);
+                if (child.getBackgroundImage() != glass()) {
+                    // macOS (ausprobiert): Behaelter zeichnen ihr Hintergrundbild nur mit eigener Farbe.
+                    if (!OwnBackground.hasOwnBackground(child)) {
+                        child.setBackground(new org.eclipse.swt.graphics.Color(BAR_BASE));
+                    }
+                    child.setBackgroundImage(glass());
+                    child.redraw();
+                }
+                if (child instanceof CLabel label) {
+                    labelGradient(shell, label, fields, wanted);
+                }
+                glassChildren(shell, child, fields, wanted);
+            }
+        }
+
+        /**
+         * CLabel (z. B. "Writable", "1 : 1 : 0" in der Statuszeile) fuellt vor seinem
+         * Hintergrundbild immer die Hintergrundfarbe; durchsichtig geht dort nicht. Er
+         * bekommt deshalb seinen Ausschnitt des Verlaufs, den er mit GC zeichnet (exakt).
+         * CSS loescht dieses Bild bei jedem neuen Text: dann sofort wieder setzen.
+         */
+        private void labelGradient(Shell shell, CLabel label, List<Field> fields, Set<Control> wanted) {
+            Point size = label.getSize();
+            if (size.x <= 0 || size.y <= 0) {
+                return;
+            }
+            Rectangle r = toShell(shell, label);
+            String key = r + "|" + fields;
+            Area previous = areas.get(label);
+            if (previous == null || !previous.key().equals(key)) {
+                areas.put(label, new Area(gradientImage(r.x, r.y, size.x, size.y, BAR_BASE, fields), key, 0));
+                if (previous != null) {
+                    previous.image().dispose();
+                }
+            }
+            label.setBackground(areas.get(label).image());
+            if (label.getData(GUARD_KEY) == null) {
+                label.setData(GUARD_KEY, Boolean.TRUE);
+                label.addListener(SWT.Paint, e -> {
+                    Area current = areas.get(label);
+                    if (current != null && glassed.contains(label) && labelImage(label) != current.image()) {
+                        display.asyncExec(() -> {
+                            Area now = areas.get(label);
+                            if (!label.isDisposed() && now != null && glassed.contains(label)) {
+                                label.setBackground(now.image());
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
+        private static Object labelImage(CLabel label) {
+            try {
+                return OwnBackground.field(label, "backgroundImage");
+            } catch (IllegalAccessException | RuntimeException e) {
+                return null;
+            }
+        }
+
+        /** Ein durchsichtiges Bild: als Hintergrund gezeichnet, zeichnet es nichts. */
+        private Image glass() {
+            if (glass == null || glass.isDisposed()) {
+                glass = new Image(display, (int zoom) -> {
+                    ImageData data = new ImageData(4, 4, 24, new PaletteData(0xFF0000, 0xFF00, 0xFF));
+                    data.alphaData = new byte[16];
+                    return data;
+                });
+            }
+            return glass;
+        }
 
         private static boolean isInput(Control c) {
             return c instanceof Text || c instanceof Combo || c instanceof CCombo || c instanceof Spinner
                     || c instanceof DateTime || c instanceof StyledText;
         }
 
-        private org.eclipse.swt.graphics.Color baseColor(RGB rgb) {
-            return new org.eclipse.swt.graphics.Color(rgb);
-        }
-
-        /** Abstand vom oberen Fensterrand bis zum Inhalt (Titelleiste); nur auf macOS relevant. */
-        private int titleBarOffset(Shell shell) {
-            if (!"cocoa".equals(SWT.getPlatform())) {
-                return 0;
-            }
-            return Math.max(0, display.map(shell, null, 0, 0).y - shell.getLocation().y);
-        }
-
-        /**
-         * Bild fuer ein Steuerelement an (sx, sy) im Fenster. Ab Zeile treeTop + shift
-         * (falls treeTop >= 0) gilt der Verlauf um shift weiter oben: dort liest der
-         * durchsichtige Baum das Bild.
-         */
-        private Image gradientImage(int sx, int sy, int width, int height, int treeTop, int shift,
-                RGB base, Field field) {
-            RGB t = field.tint();
+        /** Bild des Verlaufs fuer die Flaeche ab (sx, sy) im Fenster, Groesse in Punkten. */
+        private Image gradientImage(int sx, int sy, int width, int height, RGB base, List<Field> fields) {
             return new Image(display, (int zoom) -> {
                 double scale = zoom / 100.0;
                 int w = Math.max(1, (int) Math.round(width * scale));
-                int h = Math.max(1, (int) Math.round((height + shift) * scale));
+                int h = Math.max(1, (int) Math.round(height * scale));
                 ImageData data = new ImageData(w, h, 24, new PaletteData(0xFF0000, 0xFF00, 0xFF));
-                double[] fx = new double[w];
-                for (int x = 0; x < w; x++) {
-                    fx[x] = field.fx(sx + x / scale);
+                int count = fields.size();
+                double[][] fx = new double[count][w];
+                for (int i = 0; i < count; i++) {
+                    for (int x = 0; x < w; x++) {
+                        fx[i][x] = fields.get(i).fx(sx + x / scale);
+                    }
                 }
+                double[] fy = new double[count];
                 int[] row = new int[w];
                 for (int y = 0; y < h; y++) {
-                    double py = y / scale;
-                    if (treeTop >= 0 && py >= treeTop + shift) {
-                        py -= shift;
+                    double wy = sy + y / scale;
+                    for (int i = 0; i < count; i++) {
+                        fy[i] = fields.get(i).fy(wy);
                     }
-                    double fy = field.fy(sy + py);
                     for (int x = 0; x < w; x++) {
-                        double k = fx[x] * fy;
+                        // Grundfarbe, dann jede Akzentfarbe mit ihrer Staerke darueber.
+                        double r = base.red;
+                        double g = base.green;
+                        double b = base.blue;
+                        for (int i = 0; i < count; i++) {
+                            double k = fx[i][x] * fy[i];
+                            if (k > 0) {
+                                RGB t = fields.get(i).tint();
+                                r += (t.red - r) * k;
+                                g += (t.green - g) * k;
+                                b += (t.blue - b) * k;
+                            }
+                        }
                         // Kleines Rauschen gegen sichtbare Stufen im dunklen Verlauf.
                         double n = (((x * 7 + y * 13) & 15) / 16.0) - 0.5;
-                        int r = clamp(base.red + (t.red - base.red) * k + n);
-                        int g = clamp(base.green + (t.green - base.green) * k + n);
-                        int b = clamp(base.blue + (t.blue - base.blue) * k + n);
-                        row[x] = (r << 16) | (g << 8) | b;
+                        row[x] = (clamp(r + n) << 16) | (clamp(g + n) << 8) | clamp(b + n);
                     }
                     data.setPixels(0, y, w, row, 0);
                 }
                 return data;
             });
+        }
+
+        /** Farbe des Verlaufs an einem Fensterpunkt (ohne Rauschen), fuer die runden Ecken. */
+        private static RGB colorAt(RGB base, List<Field> fields, double x, double y) {
+            double r = base.red;
+            double g = base.green;
+            double b = base.blue;
+            for (Field f : fields) {
+                double k = f.fx(x) * f.fy(y);
+                if (k > 0) {
+                    r += (f.tint().red - r) * k;
+                    g += (f.tint().green - g) * k;
+                    b += (f.tint().blue - b) * k;
+                }
+            }
+            return new RGB(clamp(r), clamp(g), clamp(b));
         }
 
         private static final String GUARD_KEY = "de.devprojekte.eclipsestyle.clearGuard";
@@ -516,15 +678,14 @@ public final class AccentGlow implements IStartup {
             if (engine == null) {
                 return;
             }
-            String t = hex(tint);
-            String b = hex(SIDEBAR_BASE);
+            String t = hex(cardTint);
             String sel = "#" + id + ", #" + id + ".active, #" + id + ".active.noFocus";
             String css = sel + " {\n"
                     + "  swt-unselected-tabs-color: " + t + ";\n"
                     + "  swt-selected-tab-fill: " + t + ";\n"
-                    + "  swt-tab-outline: " + b + ";\n"
-                    + "  swt-outer-keyline-color: " + b + ";\n"
-                    + "  swt-inner-keyline-color: " + b + ";\n"
+                    + "  swt-tab-outline: " + t + ";\n"
+                    + "  swt-outer-keyline-color: " + t + ";\n"
+                    + "  swt-inner-keyline-color: " + t + ";\n"
                     + "  swt-unselected-hot-tab-color-background: " + hex(tintHot) + ";\n"
                     + "}\n";
             try {

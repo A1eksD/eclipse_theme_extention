@@ -81,11 +81,11 @@ ImageBasedFrame,
     color: #8A8F93;
 }
 
-/* Trennlinien zwischen den Bereichen: nur ein Hauch dunkler als die Flaechen,
-   damit die Seitenleisten fliessend in den Editor uebergehen */
+/* Flaeche zwischen den Bereichen: so dunkel wie die Leisten. Die Bereiche
+   liegen darauf als abgerundete Karten mit kleinem Abstand (RoundedPanels.java). */
 .MPartSashContainer,
 Sash {
-    background-color: #1C1C1C;
+    background-color: #1A1A1A;
     color: #EEFFFF;
 }
 

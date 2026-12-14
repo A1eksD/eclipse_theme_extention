@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Darker Material Theme
 Bundle-SymbolicName: de.devprojekte.eclipsestyle;singleton:=true
-Bundle-Version: 0.15.0
+Bundle-Version: 0.17.0
 Bundle-Vendor: DevProjekte
 Bundle-License: EPL-2.0;link="https://www.eclipse.org/legal/epl-2.0/"
 Require-Bundle: org.eclipse.e4.ui.css.swt.theme,
