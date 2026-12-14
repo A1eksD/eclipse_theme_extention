@@ -373,7 +373,7 @@ final class RoundedPanels {
      */
     private static Image corner(Display display, Backdrop b, Shell shell, CTabFolder folder, Point origin,
             int px, int py, int cx, int cy, int r, boolean filled, boolean mask) {
-        RGB plain = folder.getBackground().getRGB();
+        RGB plain = bodyColor(folder);
         double innerR = r - INSET;
         return new Image(display, (int zoom) -> {
             double scale = zoom / 100.0;
@@ -413,6 +413,32 @@ final class RoundedPanels {
             data.alphaData = alpha;
             return data;
         });
+    }
+
+    /**
+     * Farbe, mit der Eclipse die Flaeche unter den Tabs fuellt (CSS swt-selected-tab-fill).
+     * getBackground() liefert dort eine andere Farbe (gemessen), deshalb aus dem Renderer.
+     */
+    private static RGB bodyColor(CTabFolder folder) {
+        try {
+            Object renderer = folder.getRenderer();
+            for (Class<?> c = renderer.getClass(); c != null; c = c.getSuperclass()) {
+                try {
+                    Field f = c.getDeclaredField("selectedTabFillColors");
+                    f.setAccessible(true);
+                    if (f.get(renderer) instanceof org.eclipse.swt.graphics.Color[] colors && colors.length > 0
+                            && colors[colors.length - 1] != null) {
+                        return colors[colors.length - 1].getRGB();
+                    }
+                    break;
+                } catch (NoSuchFieldException e) {
+                    // weiter in der Oberklasse
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // andere Eclipse-Version: Hintergrundfarbe nehmen
+        }
+        return folder.getBackground().getRGB();
     }
 
     private static RGB mix(RGB a, RGB b, double t) {

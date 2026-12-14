@@ -46,7 +46,8 @@ gradients also run through these gaps, so the color flows from the top bar into 
 
 - Gaps: 6 pt, set on Eclipse's own layout.
 - Corners: 10 pt radius, painted by the plugin with anti-aliasing in the color of whatever lies behind
-  the card. The content of each card is kept 3 pt away from its edge so it never reaches into a corner.
+  the card. The content of each card is kept 3 pt away from its edge, and two small transparent masks
+  over the bottom corners round off the content itself (tree, editor, web page) with the same margin.
 - The sidebar card is a touch lighter than the bar around it, so its rounded corners stay visible.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.rounded=false`.
 - Code: `src/de/devprojekte/eclipsestyle/RoundedPanels.java` (`GAP`, `RADIUS`, `INSET`).
