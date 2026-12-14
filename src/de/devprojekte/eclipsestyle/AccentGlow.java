@@ -88,8 +88,14 @@ public final class AccentGlow implements IStartup {
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.icons"))) {
                 FolderIcons.install(display);
             }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.toolicons"))) {
+                ModernIcons.install(display);
+            }
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.rounded"))) {
                 RoundedPanels.install(display);
+            }
+            if (System.getProperty("de.devprojekte.eclipsestyle.dumpicons") != null) {
+                IconDump.schedule(display, System.getProperty("de.devprojekte.eclipsestyle.dumpicons"));
             }
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.glow"))) {
                 new Painter(display).install();

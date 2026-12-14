@@ -1,0 +1,516 @@
+/*
+ * Copyright (c) 2026 DevProjekte and contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
+package de.devprojekte.eclipsestyle;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+import org.eclipse.core.runtime.Platform;
+import org.eclipse.jface.resource.ImageDescriptor;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.CTabFolder;
+import org.eclipse.swt.custom.CTabItem;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Event;
+import org.eclipse.swt.widgets.Menu;
+import org.eclipse.swt.widgets.MenuItem;
+import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.ToolBar;
+import org.eclipse.swt.widgets.ToolItem;
+import org.osgi.framework.Bundle;
+import org.osgi.framework.FrameworkUtil;
+
+/**
+ * Replaces the toolbar, view, perspective and menu icons of Eclipse with flat Codicons
+ * (icons/codicons, CC BY 4.0, see THIRD-PARTY-NOTICES.md).
+ *
+ * Which icon belongs to which function is listed in icons/icon-map.txt, keyed by the id
+ * of the view, command, action or contribution behind the item. The SVGs are recolored
+ * once into the plugin's state folder and loaded the way Eclipse loads its own SVG icons,
+ * so they stay sharp at every zoom level.
+ *
+ * Where possible the existing image object gets the new content (see
+ * FolderIcons.Transplant): Eclipse keeps using its image when it refreshes an item,
+ * and menus that share the image change too. Otherwise the item gets the new image.
+ */
+final class ModernIcons {
+
+    private static final boolean DEBUG = Boolean.getBoolean("de.devprojekte.eclipsestyle.debug");
+    private static final int SIZE = 16;
+    private static final String DISABLED = "disabled";
+    private static final String MENU_KEY = "de.devprojekte.eclipsestyle.modernIcons";
+
+    private static final Map<String, String> COLORS = Map.ofEntries(
+            Map.entry("fg", "#CED0D6"), Map.entry("dim", "#8C9099"), Map.entry(DISABLED, "#5A5D63"),
+            Map.entry("green", "#5FB865"), Map.entry("red", "#E06C75"), Map.entry("blue", "#548AF7"),
+            Map.entry("amber", "#D9A343"), Map.entry("yellow", "#E5C07B"), Map.entry("purple", "#B07FE0"),
+            Map.entry("teal", "#4FB5A5"), Map.entry("orange", "#E08855"));
+
+    private record Target(String icon, String color) {
+    }
+
+    private final Display display;
+    private final Bundle bundle;
+    private final File cache;
+    private final Map<String, Target> map = new HashMap<>();
+    /** Our own images, by icon and color. */
+    private final Map<String, Image> images = new HashMap<>();
+    /** Images we created; never replaced again. */
+    private final Map<Image, Boolean> own = new WeakHashMap<>();
+    /** Eclipse images that already have our content, with the icon they show. */
+    private final Map<Image, String> done = new WeakHashMap<>();
+    /** What we last set on an item, so a repaint does not set it again. */
+    private final Map<Object, Image> applied = new WeakHashMap<>();
+    private final Map<Object, Image> appliedDisabled = new WeakHashMap<>();
+    private final Set<Control> pending = new HashSet<>();
+    private final boolean transplant = FolderIcons.Transplant.available();
+
+    private ModernIcons(Display display, Bundle bundle, File cache) {
+        this.display = display;
+        this.bundle = bundle;
+        this.cache = cache;
+    }
+
+    /** Call on the UI thread. */
+    static void install(Display display) {
+        Bundle bundle = FrameworkUtil.getBundle(ModernIcons.class);
+        if (bundle == null) {
+            return;
+        }
+        File cache;
+        try {
+            cache = Platform.getStateLocation(bundle).append("codicons-" + bundle.getVersion()).toFile();
+        } catch (RuntimeException e) {
+            cache = new File(System.getProperty("java.io.tmpdir"), "de.devprojekte.eclipsestyle-codicons");
+        }
+        ModernIcons icons = new ModernIcons(display, bundle, cache);
+        if (!icons.loadMap()) {
+            return;
+        }
+        display.addFilter(SWT.Paint, icons::onPaint);
+        display.addFilter(SWT.Show, icons::onShow);
+        for (Shell shell : display.getShells()) {
+            icons.scanAll(shell);
+        }
+    }
+
+    // ------------------------------------------------------------ Map
+
+    private boolean loadMap() {
+        URL url = bundle.getEntry("icons/icon-map.txt");
+        if (url == null) {
+            return false;
+        }
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(url.openStream(), StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null;) {
+                int hash = line.indexOf('#');
+                if (hash >= 0) {
+                    line = line.substring(0, hash);
+                }
+                int eq = line.indexOf('=');
+                if (eq < 0) {
+                    continue;
+                }
+                String key = line.substring(0, eq).trim();
+                String[] value = line.substring(eq + 1).trim().split("\\s+");
+                if (!key.isEmpty() && !value[0].isEmpty()) {
+                    map.put(key.startsWith("tip:") ? "tip:" + normalize(key.substring(4))
+                            : key.startsWith("menu:") ? "menu:" + normalize(key.substring(5)) : key,
+                            new Target(value[0], value.length > 1 ? value[1] : "fg"));
+                }
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return !map.isEmpty();
+    }
+
+    // ------------------------------------------------------------ Finding
+
+    private void onPaint(Event event) {
+        if ((event.widget instanceof ToolBar || event.widget instanceof CTabFolder)
+                && pending.add((Control) event.widget)) {
+            Control control = (Control) event.widget;
+            display.timerExec(80, () -> {
+                pending.remove(control);
+                if (!control.isDisposed()) {
+                    scan(control);
+                }
+            });
+        }
+    }
+
+    private void onShow(Event event) {
+        if (event.widget instanceof Menu menu) {
+            // Eclipse fills the menu in its own Show listener, which runs after this filter:
+            // listen once on the menu itself, after Eclipse.
+            if (menu.getData(MENU_KEY) == null) {
+                menu.setData(MENU_KEY, Boolean.TRUE);
+                menu.addListener(SWT.Show, e -> scan(menu));
+            }
+            scan(menu);
+        } else if (event.widget instanceof Shell shell) {
+            display.timerExec(200, () -> {
+                if (!shell.isDisposed()) {
+                    scanAll(shell);
+                }
+            });
+        }
+    }
+
+    private void scan(Menu menu) {
+        if (menu.isDisposed()) {
+            return;
+        }
+        try {
+            for (MenuItem item : menu.getItems()) {
+                Image image = item.getImage();
+                if (image == null || own.containsKey(image) || applied.get(item) == image) {
+                    continue;
+                }
+                Target target = find(item.getData(), null);
+                if (target == null) {
+                    target = byMenuText(item.getText());
+                }
+                if (target != null) {
+                    Image shown = apply(image, target, target.color());
+                    applied.put(item, shown);
+                    if (shown == image) {
+                        item.setImage(blank()); // the native item copies the image; SWT skips setting the same one
+                    }
+                    item.setImage(shown);
+                }
+            }
+        } catch (RuntimeException e) {
+            if (DEBUG) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private void scanAll(Control control) {
+        if (control instanceof ToolBar || control instanceof CTabFolder) {
+            scan(control);
+        }
+        if (control instanceof Composite composite) {
+            for (Control child : composite.getChildren()) {
+                scanAll(child);
+            }
+        }
+    }
+
+    private void scan(Control control) {
+        try {
+            if (control instanceof ToolBar bar) {
+                for (ToolItem item : bar.getItems()) {
+                    scan(item);
+                }
+            } else if (control instanceof CTabFolder folder) {
+                for (CTabItem item : folder.getItems()) {
+                    scan(item);
+                }
+            }
+        } catch (RuntimeException e) {
+            if (DEBUG) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private void scan(ToolItem item) {
+        Image image = item.getImage();
+        if (image == null || own.containsKey(image) || applied.get(item) == image
+                && (item.getDisabledImage() == null || appliedDisabled.get(item) == item.getDisabledImage())) {
+            return;
+        }
+        Target target = find(item.getData(), item.getToolTipText());
+        if (target == null) {
+            return;
+        }
+        // The native button copies the image when it is set, so set it again after changing it.
+        Image shown = apply(image, target, target.color());
+        applied.put(item, shown);
+        Image disabled = item.getDisabledImage();
+        Image dim = disabled == null || own.containsKey(disabled) ? image(target.icon(), DISABLED)
+                : apply(disabled, target, DISABLED);
+        appliedDisabled.put(item, dim);
+        if (dim == disabled) {
+            item.setDisabledImage(blank()); // the native button copies the image; SWT skips setting the same one
+        }
+        item.setDisabledImage(dim);
+        if (item.getHotImage() != null) {
+            item.setHotImage(null);
+        }
+        if (shown == image) {
+            item.setImage(blank());
+        }
+        item.setImage(shown);
+    }
+
+    private void scan(CTabItem item) {
+        Image image = item.getImage();
+        if (image == null || own.containsKey(image)) {
+            return;
+        }
+        Object model = item.getData("modelElement");
+        if (model == null) {
+            return; // editors keep their file type icon (see FolderIcons)
+        }
+        String id = elementId(model);
+        if (id != null && id.equals("org.eclipse.e4.ui.compatibility.editor")) {
+            return;
+        }
+        Target target = find(model, null);
+        if (target != null) {
+            Image shown = apply(image, target, target.color());
+            if (shown == image) {
+                item.getParent().redraw(); // tabs are drawn from the image object, which now has our content
+            } else {
+                item.setImage(shown);
+            }
+        }
+    }
+
+    /**
+     * The image an item should show: the Eclipse image itself once it has our content,
+     * otherwise one of our images (or, if loading failed, the unchanged image).
+     */
+    private Image apply(Image image, Target target, String color) {
+        if (done.containsKey(image)) {
+            return image; // already ours (the first item with this image decided)
+        }
+        if (transplant && !image.isDisposed()) {
+            Image donor = create(target.icon(), color);
+            if (donor != null) {
+                FolderIcons.Transplant.into(image, donor);
+                done.put(image, target.icon() + " " + color);
+                return image;
+            }
+        }
+        Image ours = image(target.icon(), color);
+        return ours != null ? ours : image;
+    }
+
+    // ------------------------------------------------------------ Keys
+
+    /** The map entry for an item: by its ids first, then by its tooltip. */
+    private Target find(Object data, String tooltip) {
+        if (data != null) {
+            for (String key : keys(data)) {
+                Target t = map.get(key);
+                if (t == null && key.indexOf(':') > 0) {
+                    t = map.get(key.substring(0, key.indexOf(':'))); // view with secondary id
+                }
+                if (t != null) {
+                    return t;
+                }
+            }
+        }
+        if (tooltip != null) {
+            String tip = normalize(tooltip);
+            Target t = map.get("tip:" + tip);
+            if (t == null && tip.endsWith(")") && tip.lastIndexOf(" (") > 0) {
+                t = map.get("tip:" + tip.substring(0, tip.lastIndexOf(" (")).trim());
+            }
+            return t;
+        }
+        return null;
+    }
+
+    private static List<String> keys(Object data) {
+        List<String> keys = new ArrayList<>();
+        add(keys, call(data, "getId"));
+        Object id = elementId(data);
+        add(keys, id);
+        // E4 placeholder of a view: the view itself has the id.
+        Object ref = call(data, "getRef");
+        if (ref != null) {
+            add(keys, elementId(ref));
+        }
+        // Handled tool/menu items: their command.
+        Object model = call(data, "getModel");
+        if (model != null) {
+            add(keys, elementId(model));
+            Object command = call(model, "getCommand");
+            if (command != null) {
+                add(keys, elementId(command));
+            }
+        }
+        Object command = call(data, "getCommand");
+        if (command != null) {
+            add(keys, elementId(command));
+            add(keys, call(command, "getId"));
+            Object inner = call(command, "getCommand"); // ParameterizedCommand -> Command
+            if (inner != null) {
+                add(keys, call(inner, "getId"));
+            }
+        }
+        // JFace actions: definition id, then id.
+        Object action = call(data, "getAction");
+        if (action != null) {
+            add(keys, call(action, "getActionDefinitionId"));
+            add(keys, call(action, "getId"));
+        }
+        return keys;
+    }
+
+    private static void add(List<String> keys, Object value) {
+        if (value instanceof String s && !s.isEmpty() && !keys.contains(s)) {
+            keys.add(s);
+        }
+    }
+
+    private static String elementId(Object o) {
+        Object v = call(o, "getElementId");
+        return v instanceof String s ? s : null;
+    }
+
+    private static Object call(Object o, String method) {
+        try {
+            return o.getClass().getMethod(method).invoke(o);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    private Map<String, String> viewsByLabel;
+
+    /**
+     * Menu entries without an id of their own (Show View, Show In, New): the view with
+     * that name, else a "menu:" entry of the map.
+     */
+    private Target byMenuText(String text) {
+        if (text == null) {
+            return null;
+        }
+        int tab = text.indexOf('\t');
+        String label = normalize(tab >= 0 ? text.substring(0, tab) : text);
+        if (viewsByLabel == null) {
+            viewsByLabel = new HashMap<>();
+            try {
+                for (org.eclipse.ui.views.IViewDescriptor view : org.eclipse.ui.PlatformUI.getWorkbench()
+                        .getViewRegistry().getViews()) {
+                    viewsByLabel.putIfAbsent(normalize(view.getLabel()), view.getId());
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // no workbench: only the map entries
+            }
+        }
+        String view = viewsByLabel.get(label);
+        Target t = view == null ? null : map.get(view);
+        return t != null ? t : map.get("menu:" + label);
+    }
+
+    /** "&Collapse All...  (⇧⌘X)" -> "collapse all (⇧⌘x)" */
+    static String normalize(String text) {
+        return text.replace("&", "").replace("...", "").replace("\u2026", "").replaceAll("\\s+", " ").trim()
+                .toLowerCase(Locale.ROOT);
+    }
+
+    // ------------------------------------------------------------ Images
+
+    private Image blank;
+
+    /** Transparent 16x16 image, set for a moment so SWT hands the changed image to macOS again. */
+    private Image blank() {
+        if (blank == null || blank.isDisposed()) {
+            org.eclipse.swt.graphics.ImageData data = new org.eclipse.swt.graphics.ImageData(SIZE, SIZE, 24,
+                    new org.eclipse.swt.graphics.PaletteData(0xFF0000, 0xFF00, 0xFF));
+            data.alphaData = new byte[SIZE * SIZE];
+            blank = new Image(display, data);
+            own.put(blank, Boolean.TRUE);
+        }
+        return blank;
+    }
+
+    /** Our shared image for an icon in a color (owned by us, never replaced). */
+    private Image image(String icon, String color) {
+        String key = icon + " " + color;
+        Image image = images.get(key);
+        if (image == null || image.isDisposed()) {
+            image = create(icon, color);
+            if (image == null) {
+                return null;
+            }
+            images.put(key, image);
+            own.put(image, Boolean.TRUE);
+        }
+        return image;
+    }
+
+    private Image create(String icon, String color) {
+        File svg = recolored(icon, color);
+        if (svg == null) {
+            return null;
+        }
+        try {
+            return ImageDescriptor.createFromURL(svg.toURI().toURL()).createImage(false, display);
+        } catch (IOException | RuntimeException e) {
+            if (DEBUG) {
+                e.printStackTrace();
+            }
+            return null;
+        }
+    }
+
+    /** The Codicon with our color and a size of 16, written once to the state folder. */
+    private File recolored(String icon, String color) {
+        String hex = COLORS.getOrDefault(color, COLORS.get("fg"));
+        File file = new File(cache, icon + "-" + hex.substring(1).toLowerCase(Locale.ROOT) + ".svg");
+        if (file.isFile()) {
+            return file;
+        }
+        URL url = bundle.getEntry("icons/codicons/" + icon + ".svg");
+        if (url == null) {
+            return null;
+        }
+        try (InputStream in = url.openStream()) {
+            String svg = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            svg = svg.replace("currentColor", hex);
+            // Some Codicons are drawn on 24x24; Eclipse expects 16x16 at 100 %.
+            int end = svg.indexOf('>');
+            if (end > 0) {
+                String head = svg.substring(0, end)
+                        .replaceFirst("\\swidth=\"[^\"]*\"", " width=\"" + SIZE + "\"")
+                        .replaceFirst("\\sheight=\"[^\"]*\"", " height=\"" + SIZE + "\"");
+                svg = head + svg.substring(end);
+            }
+            cache.mkdirs();
+            File tmp = new File(cache, file.getName() + ".tmp");
+            Files.writeString(tmp.toPath(), svg, StandardCharsets.UTF_8);
+            if (!tmp.renameTo(file)) {
+                Files.deleteIfExists(tmp.toPath());
+            }
+            return file.isFile() ? file : null;
+        } catch (IOException | RuntimeException e) {
+            if (DEBUG) {
+                e.printStackTrace();
+            }
+            return null;
+        }
+    }
+}

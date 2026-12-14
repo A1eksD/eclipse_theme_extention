@@ -619,13 +619,12 @@ final class FolderIcons {
 
     /**
      * Gives an existing image object the content of another one. SWT does not offer
-     * this; the fields are copied via reflection (tested on macOS). The donor image
-     * hands over its native content and is not used afterwards.
+     * this; the fields are swapped via reflection (tested on macOS). The donor gets
+     * the old content and is disposed with it, so nothing leaks.
      */
     static final class Transplant {
         private static final String[] FIELDS = { "handle", "width", "height", "type", "imageFileNameProvider",
-                "imageDataProvider", "imageGcDrawer", "styleFlag", "alphaInfo_100", "alphaInfo_200",
-                "cachedImageAtSize" };
+                "imageDataProvider", "imageGcDrawer", "styleFlag", "alphaInfo_100", "alphaInfo_200" };
 
         static boolean available() {
             return "cocoa".equals(SWT.getPlatform()) && field("handle") != null;
@@ -633,22 +632,29 @@ final class FolderIcons {
 
         static void into(Image target, Image donor) {
             try {
-                Object oldHandle = field("handle").get(target);
                 for (String name : FIELDS) {
                     Field f = field(name);
                     if (f != null) {
+                        Object old = f.get(target);
                         f.set(target, f.get(donor));
+                        f.set(donor, old);
                     }
                 }
-                field("handle").set(donor, null); // now belongs to the target
-                if (oldHandle != null) {
-                    oldHandle.getClass().getMethod("release").invoke(oldHandle);
+                // The target's cache of scaled copies still holds the old picture; it reloads
+                // from the new providers on the next draw.
+                Field cache = field("cachedImageAtSize");
+                Object cached = cache == null ? null : cache.get(target);
+                if (cached != null) {
+                    java.lang.reflect.Method destroy = cached.getClass().getDeclaredMethod("destroy");
+                    destroy.setAccessible(true);
+                    destroy.invoke(cached);
                 }
             } catch (ReflectiveOperationException | RuntimeException e) {
                 if (DEBUG) {
                     e.printStackTrace();
                 }
             }
+            donor.dispose();
         }
 
         private static Field field(String name) {
