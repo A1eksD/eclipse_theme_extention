@@ -97,6 +97,12 @@ public final class AccentGlow implements IStartup {
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.hover"))) {
                 ToolbarHover.install(display);
             }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.tabs"))) {
+                ModernTabs.install(display);
+            }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.caretline"))) {
+                RoundedCaretLine.install(display);
+            }
             if (System.getProperty("de.devprojekte.eclipsestyle.demo") != null) {
                 IconDump.demo(display, System.getProperty("de.devprojekte.eclipsestyle.demo"));
             }
@@ -347,6 +353,16 @@ public final class AccentGlow implements IStartup {
             // gradient runs from the bar into the gaps without a dark seam.
             for (Composite gap : gaps) {
                 paintArea(shell, gap, both, BAR_BASE, 0, wanted);
+                if (gap instanceof CTabFolder) {
+                    // The editor area's own minimize/maximize buttons: no box on the gradient.
+                    for (Control child : gap.getChildren()) {
+                        if (child instanceof ToolBar && child.isVisible()) {
+                            makeClear(child);
+                            wanted.add(child);
+                            tinted.add(child);
+                        }
+                    }
+                }
             }
             // Left side bar (minimized views): continues the gradient of the top bar and
             // the gaps, otherwise it shows as a plain strip with a hard corner.
@@ -397,7 +413,18 @@ public final class AccentGlow implements IStartup {
                 }
                 if (EDITOR_AREA_ID.equals(id)) {
                     editorArea[0] = child;
-                    continue; // do not count editor stacks as sidebar
+                    // The editor area is a container of its own (CSS: card color). With several
+                    // stacks in it (split editors, a view dragged next to the editor) it shows
+                    // between them and around them: paint it like the gaps, so the cards' corners
+                    // match what is behind them. Not while it floats as a popup: there it is
+                    // transparent (RoundedPanels).
+                    if (child instanceof Composite composite && !inPopup(composite)) {
+                        gaps.add(composite);
+                        collect(composite, topBars, bottomBars, sideBars, viewStacks, gaps, editorArea);
+                    } else {
+                        forgetArea(child);
+                    }
+                    continue;
                 }
                 if (child instanceof CTabFolder folder && cssClass(child).contains("MPartStack")
                         && !cssClass(child).contains("EditorStack")) {
@@ -415,6 +442,25 @@ public final class AccentGlow implements IStartup {
         }
 
         private static final String AREA_PAINT_KEY = "de.devprojekte.eclipsestyle.areaPaint";
+
+        /** true inside a minimized stack shown as a popup (container with TrimPaneLayout). */
+        private static boolean inPopup(Control control) {
+            for (Composite c = control.getParent(); c != null && !(c instanceof Shell); c = c.getParent()) {
+                if (c.getLayout() != null && c.getLayout().getClass().getName().endsWith("TrimPaneLayout")) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** Stops painting the gradient in a control (e.g. the editor area while it is a popup). */
+        private void forgetArea(Control control) {
+            Area previous = areas.remove(control);
+            if (previous != null) {
+                previous.image().dispose();
+                control.redraw();
+            }
+        }
 
         /**
          * Paints the gradient directly in the paint event of an area (bar, gap,

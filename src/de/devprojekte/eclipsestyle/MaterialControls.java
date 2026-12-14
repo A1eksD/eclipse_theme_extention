@@ -187,7 +187,11 @@ final class MaterialControls {
         State state = new State();
         control.setData(STATE_KEY, state);
         noFocusRing(control);
-        Listener repaint = e -> control.redraw();
+        Listener repaint = e -> {
+            if (!control.isDisposed()) { // focus events can arrive after a dialog page disposed it
+                control.redraw();
+            }
+        };
         control.addListener(SWT.FocusIn, repaint);
         control.addListener(SWT.FocusOut, repaint);
         if (kind == Kind.PUSH && raise((Button) control)) {

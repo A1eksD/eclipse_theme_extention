@@ -96,6 +96,7 @@ final class RoundedPanels {
     private static final RGB POPUP_OUTLINE = Theme.dark() ? new RGB(0x3C, 0x3F, 0x44) : new RGB(0xC9, 0xCC, 0xD6);
     /** Layout Eclipse gives the container of a minimized view shown as a popup (with a resize border). */
     private static final String TRIM_PANE_LAYOUT = "TrimPaneLayout";
+    private static final String POPUP_CLEAR_KEY = "de.devprojekte.eclipsestyle.popupClear";
 
     static volatile Backdrop backdrop = new Backdrop() {
         @Override
@@ -188,13 +189,30 @@ final class RoundedPanels {
             }
             if (child instanceof CTabFolder folder && isCard(folder)) {
                 round(folder);
-                if (isPopup(folder)) {
+                Composite host = popupHost(folder);
+                if (host != null) {
                     // The popup's container has a resize border around the card that Eclipse
-                    // fills with the window color: a square frame over the editor. Transparent,
-                    // the editor below shows through and only the rounded card remains.
-                    Composite host = folder.getParent();
-                    if (host.getBackgroundImage() != clear(host.getDisplay())) {
-                        host.setBackgroundImage(clear(host.getDisplay()));
+                    // fills with the window color: a square frame over the editor. With the
+                    // editor area as popup, the area and its sash lie in between and add their
+                    // margin in the same color. All transparent, the card below shows through
+                    // and only the rounded card remains.
+                    for (Composite c = folder.getParent(); c != null; c = c.getParent()) {
+                        if (c.getBackgroundImage() != clear(c.getDisplay())) {
+                            c.setBackgroundImage(clear(c.getDisplay()));
+                            c.setData(POPUP_CLEAR_KEY, Boolean.TRUE);
+                        }
+                        if (c == host) {
+                            break;
+                        }
+                    }
+                } else {
+                    // Back in the normal layout (popup closed, view restored): undo the above.
+                    for (Composite c = folder.getParent(); c != null && !(c instanceof Shell); c = c.getParent()) {
+                        if (c.getData(POPUP_CLEAR_KEY) != null) {
+                            c.setData(POPUP_CLEAR_KEY, null);
+                            c.setBackgroundImage(null);
+                            c.redraw();
+                        }
                     }
                 }
             }
@@ -230,9 +248,21 @@ final class RoundedPanels {
      * Eclipse moves the stack into a container with TrimPaneLayout for that time.
      */
     static boolean isPopup(CTabFolder folder) {
-        Composite parent = folder.getParent();
-        Layout layout = parent == null ? null : parent.getLayout();
-        return layout != null && layout.getClass().getName().endsWith(TRIM_PANE_LAYOUT);
+        return popupHost(folder) != null;
+    }
+
+    /**
+     * The container with TrimPaneLayout that holds a popup, or null. A view stack sits
+     * directly in it; a minimized editor area adds the area and its sash in between.
+     */
+    private static Composite popupHost(CTabFolder folder) {
+        for (Composite c = folder.getParent(); c != null && !(c instanceof Shell); c = c.getParent()) {
+            Layout layout = c.getLayout();
+            if (layout != null && layout.getClass().getName().endsWith(TRIM_PANE_LAYOUT)) {
+                return c;
+            }
+        }
+        return null;
     }
 
     /** Gaps in the SashLayout; outer margin only on the outermost one, otherwise it would double. */

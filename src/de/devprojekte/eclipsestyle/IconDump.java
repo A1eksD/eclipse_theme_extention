@@ -39,6 +39,79 @@ final class IconDump {
      */
     static void demo(Display display, String view) {
         System.out.println("DEMO scheduled " + view);
+        if (view.startsWith("dialog:")) {
+            // dialog:<command id>: opens a dialog, prints its bounds, and checks the hand cursor
+            // of its buttons. Prints "DEMO shown" once it is painted.
+            String command = view.substring(7);
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                display.timerExec(2500, () -> {
+                    for (Shell shell : display.getShells()) {
+                        if (shell.isVisible() && shell.getParent() != null) {
+                            System.out.println("DEMO dialog '" + shell.getText() + "' at " + shell.getBounds());
+                            report(shell);
+                            shot(shell);
+                        }
+                    }
+                    System.out.println("DEMO shown dialog");
+                });
+                try {
+                    org.eclipse.ui.handlers.IHandlerService handlers = org.eclipse.ui.PlatformUI.getWorkbench()
+                            .getService(org.eclipse.ui.handlers.IHandlerService.class);
+                    handlers.executeCommand(command, null);
+                } catch (Exception ex) {
+                    System.out.println("DEMO command failed " + ex);
+                }
+            });
+            return;
+        }
+        if (view.startsWith("editorpopup:") || view.startsWith("editorrestore:")) {
+            // Maximize the stack of a view, so the editor area is minimized, then show
+            // the editor area from its side bar icon (an editor popup over the view).
+            // editorrestore: afterwards restore the normal layout again.
+            boolean restore = view.startsWith("editorrestore:");
+            String v = view.substring(view.indexOf(':') + 1);
+            display.timerExec(10000, () -> {
+                for (Shell shell : display.getShells()) {
+                    restoreAll(shell);
+                }
+            });
+            display.timerExec(12000, () -> {
+                for (Shell shell : display.getShells()) {
+                    ToolItem max = find(shell, v, "Maximize");
+                    if (max == null) {
+                        max = find(shell, v, "Maximieren");
+                    }
+                    if (max != null) {
+                        max.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                        System.out.println("DEMO maximized " + v);
+                    }
+                }
+            });
+            display.timerExec(15000, () -> {
+                for (Shell shell : display.getShells()) {
+                    ToolItem trim = findTipIn(shell, "Editor");
+                    if (trim == null) {
+                        trim = findTipIn(shell, "Shared");
+                    }
+                    if (trim != null) {
+                        showTrimStack(trim);
+                        display.timerExec(1500, () -> {
+                            if (!restore) {
+                                shot(shell);
+                                System.out.println("DEMO shown editor popup");
+                                return;
+                            }
+                            restoreAll(shell);
+                            display.timerExec(2000, () -> System.out.println("DEMO shown restored"));
+                        });
+                        return;
+                    }
+                }
+                System.out.println("DEMO shown none");
+            });
+            return;
+        }
         if (view.startsWith("tab:")) {
             display.timerExec(10000, () -> System.out.println("DEMO restored"));
             display.timerExec(13000, () -> {
@@ -90,6 +163,7 @@ final class IconDump {
                             down.button = 1;
                             item.getParent().notifyListeners(SWT.MouseDown, down);
                         }
+                        caretToStart(shell);
                         System.out.println("DEMO shown " + view + " at " + r);
                         return;
                     }
@@ -189,6 +263,58 @@ final class IconDump {
             }
         }
         return null;
+    }
+
+    /** Lets the shell draw itself into a PNG (works while the screen is locked). */
+    static void shot(Shell shell) {
+        String out = System.getProperty("de.devprojekte.eclipsestyle.shot");
+        if (out == null) {
+            return;
+        }
+        org.eclipse.swt.graphics.Point size = shell.getSize();
+        org.eclipse.swt.graphics.Image image = new org.eclipse.swt.graphics.Image(shell.getDisplay(), size.x, size.y);
+        org.eclipse.swt.graphics.GC gc = new org.eclipse.swt.graphics.GC(image);
+        try {
+            shell.print(gc);
+        } finally {
+            gc.dispose();
+        }
+        org.eclipse.swt.graphics.ImageLoader loader = new org.eclipse.swt.graphics.ImageLoader();
+        loader.data = new org.eclipse.swt.graphics.ImageData[] { image.getImageData(200) };
+        loader.save(out, SWT.IMAGE_PNG);
+        image.dispose();
+        System.out.println("DEMO shot " + out);
+    }
+
+    /** Hover each button (synthetic MouseEnter) and print whether it got the hand cursor. */
+    private static void report(Composite parent) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof org.eclipse.swt.widgets.Button b && b.isVisible()) {
+                org.eclipse.swt.widgets.Event enter = new org.eclipse.swt.widgets.Event();
+                b.notifyListeners(SWT.MouseEnter, enter);
+                System.out.println("DEMO button '" + b.getText() + "' enabled=" + b.isEnabled()
+                        + " hand=" + (b.getCursor() == b.getDisplay().getSystemCursor(SWT.CURSOR_HAND)));
+            }
+            if (c instanceof org.eclipse.swt.widgets.TabFolder t) {
+                System.out.println("DEMO tabfolder client=" + t.getClientArea() + " size=" + t.getSize()
+                        + " children=" + t.getChildren().length);
+            }
+            if (c instanceof Composite k) {
+                report(k);
+            }
+        }
+    }
+
+    /** Puts the caret of every visible editor on line 2 (a line with text). */
+    private static void caretToStart(Composite parent) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof org.eclipse.swt.custom.StyledText t && t.isVisible() && t.getLineCount() > 1) {
+                t.setCaretOffset(t.getOffsetAtLine(1) + 4);
+                t.redraw();
+            } else if (c instanceof Composite k) {
+                caretToStart(k);
+            }
+        }
     }
 
     /** Selects the first row of every visible tree, to show the selection. */

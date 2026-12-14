@@ -75,6 +75,9 @@ gradients also run through these gaps, so the color flows from the top bar aroun
   view toolbar).
 - A minimized view that you open from its icon in the side bar floats over the editor as a rounded card
   with a thin outline. Eclipse's resize border around it is transparent, so no square frame shows.
+  The same applies to a minimized editor area that floats over a maximized view.
+- The editor area itself (with split editors or a view dragged next to the editor) is painted like
+  the gaps between the cards, so its corners match what is behind them.
 - The side bar with the minimized views continues the accent gradient, so it has no hard edge at the top bar.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.rounded=false`.
 - Code: `src/de/devprojekte/eclipsestyle/RoundedPanels.java` (`GAP`, `RADIUS`, `INSET`).
@@ -85,11 +88,33 @@ Toolbar buttons show a hand cursor and a soft rounded background under the mouse
 their icon: Run green, Skip Breakpoints red, New Java Package amber, gray icons a neutral gray. While
 the mouse button is held down the background is stronger. Disabled buttons get neither.
 
-- Tabs (editors, views, and the tabs in dialogs) show the hand cursor too.
+- Tabs (editors, views, and the tabs in dialogs) show the hand cursor too, and so do enabled buttons,
+  checkboxes and links in dialogs (Search, Cancel, Browse …). Disabled ones keep the arrow.
 - Dark: the icon color, see-through, so the accent gradient shows through.
 - Light: a light tint of the icon color, because a see-through color on the pastel bar turns gray.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.hover=false`.
 - Code: `src/de/devprojekte/eclipsestyle/ToolbarHover.java` (`HOVER`, `PRESSED`, `HOVER_WHITE`, `ARC`).
+
+### Tabs in dialogs
+
+Tabs in dialogs (Search, Installation Details, Customize Perspective, Run Configurations …) are a flat
+strip with icon and text, the selected tab as a rounded pill (blue like a selected row), a soft pill
+under the mouse and a thin line below, without the old square box around the page. If the tabs no
+longer fit, the dialog gets wider once.
+
+- Eclipse's own tabs (CTabFolder) get a renderer; the native macOS tabs (TabFolder) are switched off
+  and replaced by a drawn strip that selects the page the same way.
+- Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.tabs=false`.
+- Code: `src/de/devprojekte/eclipsestyle/ModernTabs.java`.
+
+### Rounded current line
+
+The highlighted current line in text editors is a rounded bar in Eclipse's own color instead of a
+square stripe. Eclipse's stripe is removed for the caret line; the bar is painted see-through over the
+text with the smallest opacity that gives the same color, so the text stays as it is.
+
+- Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.caretline=false`.
+- Code: `src/de/devprojekte/eclipsestyle/RoundedCaretLine.java` (`ARC`, `MARGIN`).
 
 ### Rounded selection
 
@@ -275,7 +300,9 @@ eclipse_style_extention/
 │   ├── NotoSans.java         loads Noto Sans and sets it as the UI font
 │   ├── RoundedPanels.java    rounded cards with gaps between the areas
 │   ├── RoundedSelection.java selected rows as rounded pills
-│   ├── ToolbarHover.java     colored hover and press background, hand cursor on toolbar buttons
+│   ├── RoundedCaretLine.java current line in editors as a rounded bar
+│   ├── ModernTabs.java       flat tabs with rounded selection in dialogs
+│   ├── ToolbarHover.java     colored hover and press background; hand cursor on buttons, links, tabs
 │   ├── FolderIcons.java      swaps folder, file and ABAP icons for the ones in icons/
 │   ├── ModernIcons.java      swaps toolbar, view, perspective and menu icons for Codicons
 │   └── IconDump.java         debug only: writes all visible icons with their ids to a folder

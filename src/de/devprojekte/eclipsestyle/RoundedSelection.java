@@ -73,8 +73,13 @@ final class RoundedSelection {
         noNativeHighlight(control);
         control.addListener(SWT.EraseItem, this::erase);
         // Repaint the selection when the focus changes (focused and unfocused color).
-        control.addListener(SWT.FocusIn, e -> control.redraw());
-        control.addListener(SWT.FocusOut, e -> control.redraw());
+        Listener repaint = e -> {
+            if (!control.isDisposed()) { // focus events can arrive after the control is gone
+                control.redraw();
+            }
+        };
+        control.addListener(SWT.FocusIn, repaint);
+        control.addListener(SWT.FocusOut, repaint);
         control.redraw();
     }
 

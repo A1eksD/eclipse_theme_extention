@@ -17,9 +17,11 @@ import org.eclipse.swt.graphics.RGB;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Event;
+import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.TabFolder;
 import org.eclipse.swt.widgets.TabItem;
 import org.eclipse.swt.widgets.ToolBar;
@@ -32,7 +34,8 @@ import org.eclipse.swt.widgets.ToolItem;
  * color of its icon (Run: green, Debug breakpoints: red, Search: neutral ...)
  * and a hand cursor; while the mouse button is held down the background is
  * stronger. Buttons with a gray icon get a neutral gray. Disabled buttons get
- * neither. Tabs (editors, views, dialogs) get the hand cursor as well.
+ * neither. Tabs (editors, views, dialogs), and enabled buttons, checkboxes and
+ * links in dialogs get the hand cursor as well.
  *
  * The background is painted on the toolbar itself, below the button: the
  * buttons are transparent (AccentGlow), so the icon stays on top.
@@ -101,6 +104,7 @@ final class ToolbarHover {
 
     private void moved(Event e) {
         tabCursor(e);
+        buttonCursor(e);
         if (!(e.widget instanceof ToolBar toolBar)) {
             if (bar != null) {
                 set(null, null);
@@ -116,6 +120,48 @@ final class ToolbarHover {
             item = null;
         }
         set(toolBar, item);
+    }
+
+    private static final String CURSOR_KEY = "de.devprojekte.eclipsestyle.handCursor";
+    /** Buttons that show the hand cursor (weak: closed dialogs drop out). */
+    private final java.util.Set<Control> handButtons =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /**
+     * Hand cursor over buttons, checkboxes, radio buttons and links, e.g. in dialogs,
+     * as long as they are enabled. Checked on every entry, because dialogs enable and
+     * disable their buttons (Search, Finish ...) while you type.
+     */
+    private void buttonCursor(Event e) {
+        // A disabled button gets no mouse events, so take back the hand of buttons that were
+        // disabled in the meantime while the mouse moves anywhere else.
+        handButtons.removeIf(c -> {
+            if (c.isDisposed()) {
+                return true;
+            }
+            if (!c.isEnabled()) {
+                c.setCursor(null);
+                c.setData(CURSOR_KEY, null);
+                return true;
+            }
+            return false;
+        });
+        if (!(e.widget instanceof Button || e.widget instanceof Link)) {
+            return;
+        }
+        Control control = (Control) e.widget;
+        boolean wanted = control.isEnabled();
+        boolean has = control.getData(CURSOR_KEY) != null;
+        if (wanted && !has) {
+            if (control.getCursor() == null) {
+                control.setCursor(hand);
+                control.setData(CURSOR_KEY, Boolean.TRUE);
+                handButtons.add(control);
+            }
+        } else if (!wanted && has) {
+            control.setCursor(null);
+            control.setData(CURSOR_KEY, null);
+        }
     }
 
     /**
