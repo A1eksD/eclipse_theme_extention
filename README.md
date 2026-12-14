@@ -3,9 +3,31 @@
 An Eclipse plugin that brings Eclipse visually close to IntelliJ with the **Material Darker** theme.
 It is not a 1:1 copy but an approximation with the same colors and the same feel.
 
+It works with **both built-in themes, Dark and Light**: rounded cards, accent color, flat controls,
+Noto Sans and all icons are there in both, each with its own palette.
+
+### Dark and Light
+
+| | Dark | Light |
+|---|---|---|
+| Panels and editor | `#212121` | `#FFFFFF` |
+| Window, bars, gaps | `#1A1A1A` | `#EBECF0` |
+| Accent color | deep tone (saturation 50 %, brightness 36 %) | pastel tone (30 %, 93 %) |
+| Toolbar and menu icons | light `#CED0D6`, disabled at 60 % opacity | dark `#4C5059`, disabled at 70 % opacity |
+| Folder, file and ABAP icons | `icons/` | `icons/light/` (same drawings, light palette) |
+| Buttons, checkboxes, fields | dark Material | light Material, same orange focus |
+| Editor syntax colors | Material Darker (`css/darker-editor.css`) | Eclipse's own light colors |
+
+Switch under **Settings > General > Appearance > Theme** and restart Eclipse (Eclipse asks for that
+itself). The theme is read once at startup (`Theme.java`).
+
+The light stylesheet is **generated**: `build.sh` takes the rules of `css/darker-ui.css` and swaps every
+color via the table in `tools/light_css.py`. So both themes always have the same rules. A color without
+a light counterpart in the table stops the build.
+
 ## How it works
 
-The plugin is **not a theme of its own** but an **add-on to Eclipse's built-in Dark theme**.
+The plugin is **not a theme of its own** but an **add-on to Eclipse's built-in Dark and Light themes**.
 
 The reason: many plugins attach their dark colors to exactly this theme, e.g. JDT, Debug, EGit, m2e and
 the SAP ABAP Development Tools (often several dozen style sheets in one installation). A separate theme
@@ -51,8 +73,20 @@ gradients also run through these gaps, so the color flows from the top bar aroun
   over the bottom corners round off the content itself (tree, editor, web page) with the same margin.
 - All cards, the sidebar included, have the same color, also behind their toolbars (minimize/maximize,
   view toolbar).
+- A minimized view that you open from its icon in the side bar floats over the editor as a rounded card
+  with a thin outline. Eclipse's resize border around it is transparent, so no square frame shows.
+- The side bar with the minimized views continues the accent gradient, so it has no hard edge at the top bar.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.rounded=false`.
 - Code: `src/de/devprojekte/eclipsestyle/RoundedPanels.java` (`GAP`, `RADIUS`, `INSET`).
+
+### Rounded selection
+
+Selected rows in trees and tables (Package Explorer, Outline, Problems, dialogs …) are a rounded pill
+like in IntelliJ instead of the square macOS bar. Blue when the list has the focus, gray otherwise; the
+text keeps its normal color. Dark: `#2F436E` / `#33353A`, Light: `#D4E2FC` / `#E4E6EB`.
+
+- Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.selection=false`.
+- Code: `src/de/devprojekte/eclipsestyle/RoundedSelection.java` (`MARGIN`, `ARC`).
 
 All accent gradients (top bar, gaps, status bar, right edge) are painted directly in each
 area's paint event; everything inside these areas is made transparent. Plain background images are
@@ -73,7 +107,7 @@ layer, so the gradient could show up shifted or upside down depending on the win
 
 How: on macOS, SWT sends the paint event only after the native control has been drawn.
 The plugin then paints a flat version on top. Interaction, keyboard and accessibility stay native.
-It only paints on dark backgrounds and only on macOS. Wrapping checkboxes, checkboxes with an image,
+It only paints on surfaces of the active theme (dark with Dark, light with Light) and only on macOS. Wrapping checkboxes, checkboxes with an image,
 search fields, multi-line fields and editable combos stay native.
 
 So that the taller buttons don't squeeze anything, a dialog grows slightly when it opens if needed.
@@ -142,7 +176,8 @@ All file types share the generic file icon. For those, the file extension in the
 icon an entry gets (list `EXTENSIONS` in `FolderIcons.java`). The same applies to files that macOS
 shows with the icon of an external program (e.g. Word for `.md`), but then without overlays.
 
-- The icons are in `icons/` and are redrawn with `java tools/IconGen.java icons`.
+- The icons are in `icons/` (Dark) and `icons/light/` (Light) and are redrawn with
+  `java tools/IconGen.java icons` and `java tools/IconGen.java icons/light light`.
 - Which original is replaced by which icon is listed in `FolderIcons.java` in `BASES`.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.icons=false`.
 - With `-Dde.devprojekte.eclipsestyle.debug=true` the matches are printed to the console. Before/after
@@ -218,23 +253,27 @@ nothing is downloaded at runtime.
 ```
 eclipse_style_extention/
 ├── META-INF/MANIFEST.MF      bundle description (ID: de.devprojekte.eclipsestyle)
-├── plugin.xml                attaches our CSS to the built-in Dark theme
+├── plugin.xml                attaches our CSS to the built-in Dark and Light themes
 ├── build.properties          for PDE: what goes into the plugin
 ├── build.sh                  generates theme/, compiles src/, builds the JAR, optionally installs it
 ├── src/de/devprojekte/eclipsestyle/
 │   ├── AccentGlow.java       random accent color with gradient (runs at startup)
+│   ├── Theme.java            Dark or Light: which palette every class uses
 │   ├── MaterialControls.java flat buttons, checkboxes, fields in Material style
 │   ├── NotoSans.java         loads Noto Sans and sets it as the UI font
 │   ├── RoundedPanels.java    rounded cards with gaps between the areas
+│   ├── RoundedSelection.java selected rows as rounded pills
 │   ├── FolderIcons.java      swaps folder, file and ABAP icons for the ones in icons/
 │   ├── ModernIcons.java      swaps toolbar, view, perspective and menu icons for Codicons
 │   └── IconDump.java         debug only: writes all visible icons with their ids to a folder
 ├── fonts/Noto_Sans/          Noto Sans font with its license (OFL.txt)
 ├── icons/                    own IntelliJ-style icons (16 px and @2x), generated by tools/IconGen.java
+│   ├── light/                the same icons in the light palette
 │   ├── codicons/             Codicons SVGs (CC BY 4.0) with their LICENSE
 │   └── icon-map.txt          which Codicon replaces which Eclipse function
 ├── tools/
 │   ├── merge_prefs.py        makes our colors win over JDT, SAP ADT & co.
+│   ├── light_css.py          builds the Light stylesheet from darker-ui.css (color table)
 │   ├── CssCheck.java         checks the CSS with the parser of your Eclipse
 │   └── IconGen.java          draws the icons in icons/
 ├── .project, .classpath      so Eclipse can import the folder as a plug-in project
@@ -242,7 +281,8 @@ eclipse_style_extention/
 │   ├── darker-ui.css         user interface colors
 │   └── darker-editor.css     editor colors: Java, ABAP, CDS, generic text editor
 ├── theme/
-│   └── darker-material.css   ← OUTPUT of build.sh, do not edit by hand
+│   ├── darker-material.css   ← OUTPUT of build.sh (Dark), do not edit by hand
+│   └── lighter-material.css  ← OUTPUT of build.sh (Light), do not edit by hand
 ├── LICENSE                   Eclipse Public License 2.0
 └── THIRD-PARTY-NOTICES.md    font, inspirations and trademarks
 ```
@@ -264,7 +304,7 @@ eclipse_style_extention/
    /Applications/Eclipse.app/Contents/MacOS/eclipse -clean -consoleLog -data ~/eclipse-theme-test
    ```
 
-3. Under **Eclipse > Settings… > General > Appearance** the theme must be set to **Dark**.
+3. Under **Eclipse > Settings… > General > Appearance** set the theme to **Dark** or **Light**.
 
 4. Check that the plugin is loaded: **Help > About Eclipse IDE > Installation Details > Plug-ins**
    and search for `de.devprojekte`.

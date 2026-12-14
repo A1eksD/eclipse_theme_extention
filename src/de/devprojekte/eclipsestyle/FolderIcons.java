@@ -41,7 +41,7 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
 /**
- * Folder, package and project icons in the IntelliJ style (dark, flat, outlined).
+ * Folder, package and project icons in the IntelliJ style (flat, outlined; one set per theme).
  *
  * Eclipse takes these icons from many plugins (JDT, IDE, SAP ADT) and often
  * builds its own images from them with overlays (error, warning, Git). There is
@@ -64,6 +64,8 @@ final class FolderIcons {
     /** More generous when carrying over overlays, so no edge remnants are left. */
     private static final int KEEP_TOLERANCE = 48;
     private static final boolean DEBUG = Boolean.getBoolean("de.devprojekte.eclipsestyle.debug");
+    /** Our icons: drawn for the dark theme, the light theme has its own set (tools/IconGen.java). */
+    private static final String ICONS = Theme.dark() ? "icons/" : "icons/light/";
 
     /** Original in the third-party plugin and our replacement. */
     private record Base(String bundle, String path, String art) {
@@ -253,7 +255,7 @@ final class FolderIcons {
 
     private void loadArt(Bundle own, String name) {
         art.computeIfAbsent(name, n -> new ImageData[] {
-                read(own, "icons/" + n + ".png"), read(own, "icons/" + n + "@2x.png") });
+                read(own, ICONS + n + ".png"), read(own, ICONS + n + "@2x.png") });
     }
 
     private static ImageData safe(java.util.function.Supplier<ImageData> loader) {

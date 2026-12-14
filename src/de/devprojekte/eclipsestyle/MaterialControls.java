@@ -45,8 +45,8 @@ import org.eclipse.swt.widgets.Text;
  * after the native drawing. Interaction, keyboard handling and accessibility
  * remain those of the native controls.
  *
- * Painting only happens on a dark background. Light dialogs (e.g. with the
- * light theme) are left untouched.
+ * Painting only happens on a background of the active theme (dark surfaces with
+ * the Dark theme, light ones with the Light theme); anything else is left untouched.
  */
 final class MaterialControls {
     private static final String STATE_KEY = "de.devprojekte.eclipsestyle.material";
@@ -58,12 +58,16 @@ final class MaterialControls {
     private static final int HOVER_FADE_MS = 160;
     private static final int FRAME_MS = 16;
 
-    /** Colors as in IntelliJ Material Darker (measured from screenshots). */
-    private static final RGB BUTTON = new RGB(0x2A, 0x2A, 0x2A);
-    private static final RGB BUTTON_DEFAULT = new RGB(0x32, 0x32, 0x32);
-    private static final RGB BUTTON_HOVER = new RGB(0x3A, 0x3A, 0x3A);
-    private static final RGB BUTTON_TEXT = new RGB(0x72, 0x72, 0x72);
-    private static final RGB BUTTON_TEXT_HOT = new RGB(0xFF, 0xFF, 0xFF);
+    private static final boolean DARK = Theme.dark();
+    /**
+     * Colors as in IntelliJ Material Darker (measured from screenshots), and the
+     * matching light variant for the Light theme.
+     */
+    private static final RGB BUTTON = DARK ? new RGB(0x2A, 0x2A, 0x2A) : new RGB(0xE8, 0xE9, 0xED);
+    private static final RGB BUTTON_DEFAULT = DARK ? new RGB(0x32, 0x32, 0x32) : new RGB(0xDC, 0xDE, 0xE4);
+    private static final RGB BUTTON_HOVER = DARK ? new RGB(0x3A, 0x3A, 0x3A) : new RGB(0xD3, 0xD5, 0xDC);
+    private static final RGB BUTTON_TEXT = DARK ? new RGB(0x72, 0x72, 0x72) : new RGB(0x6C, 0x70, 0x7E);
+    private static final RGB BUTTON_TEXT_HOT = DARK ? new RGB(0xFF, 0xFF, 0xFF) : new RGB(0x1E, 0x1F, 0x22);
 
     private final Color buttonPressed;
     private final Color buttonShadow;
@@ -89,14 +93,24 @@ final class MaterialControls {
 
     private MaterialControls(Display display) {
         this.display = display;
-        buttonPressed = new Color(display, 0x44, 0x44, 0x44);
-        buttonShadow = new Color(display, 0x1D, 0x1D, 0x1D);
         accent = new Color(display, 0xFF, 0x98, 0x00);
-        onAccent = new Color(display, 0x21, 0x21, 0x21);
-        text = new Color(display, 0xB0, 0xBE, 0xC5);
-        textDisabled = new Color(display, 0x4D, 0x4D, 0x4D);
-        outline = new Color(display, 0x61, 0x61, 0x61);
-        border = new Color(display, 0x3F, 0x3F, 0x3F);
+        if (DARK) {
+            buttonPressed = new Color(display, 0x44, 0x44, 0x44);
+            buttonShadow = new Color(display, 0x1D, 0x1D, 0x1D);
+            onAccent = new Color(display, 0x21, 0x21, 0x21);
+            text = new Color(display, 0xB0, 0xBE, 0xC5);
+            textDisabled = new Color(display, 0x4D, 0x4D, 0x4D);
+            outline = new Color(display, 0x61, 0x61, 0x61);
+            border = new Color(display, 0x3F, 0x3F, 0x3F);
+        } else {
+            buttonPressed = new Color(display, 0xC5, 0xC8, 0xD0);
+            buttonShadow = new Color(display, 0xCD, 0xD0, 0xD7);
+            onAccent = new Color(display, 0xFF, 0xFF, 0xFF);
+            text = new Color(display, 0x38, 0x3A, 0x42);
+            textDisabled = new Color(display, 0xB4, 0xB8, 0xC2);
+            outline = new Color(display, 0xA0, 0xA4, 0xAD);
+            border = new Color(display, 0xD0, 0xD3, 0xD9);
+        }
     }
 
     /** Call on the UI thread. */
@@ -119,7 +133,7 @@ final class MaterialControls {
     }
 
     private void raiseButtons(Shell shell) {
-        if (shell.isDisposed() || !isDark(shell.getBackground())) {
+        if (shell.isDisposed() || !themed(shell.getBackground())) {
             return;
         }
         boolean[] changed = { false };
@@ -148,7 +162,7 @@ final class MaterialControls {
     /** Bring push buttons with text to IntelliJ height (GridLayout only). */
     private static boolean raise(Button b) {
         if ((b.getStyle() & (SWT.PUSH | SWT.TOGGLE)) == 0 || b.getText().isEmpty()
-                || !(b.getLayoutData() instanceof GridData data) || !isDark(b.getParent().getBackground())) {
+                || !(b.getLayoutData() instanceof GridData data) || !themed(b.getParent().getBackground())) {
             return false;
         }
         if (data.heightHint != SWT.DEFAULT && data.heightHint >= BUTTON_HEIGHT) {
@@ -166,8 +180,8 @@ final class MaterialControls {
         if (kind == null) {
             return;
         }
-        if (!isDark(control.getParent().getBackground())) {
-            control.setData(STATE_KEY, Boolean.FALSE); // light: never touch, just remember
+        if (!themed(control.getParent().getBackground())) {
+            control.setData(STATE_KEY, Boolean.FALSE); // not our theme's surface: never touch, just remember
             return;
         }
         State state = new State();
@@ -461,16 +475,16 @@ final class MaterialControls {
 
     private Color foreground(Control control) {
         Color fg = control.getForeground();
-        return fg != null && isDark(control.getParent().getBackground()) && !isDark(fg) ? fg : text;
+        return fg != null && themed(control.getParent().getBackground()) && isDark(fg) != DARK ? fg : text;
+    }
+
+    /** A surface of the active theme: dark on the dark theme, light on the light theme. */
+    private static boolean themed(Color color) {
+        return color != null && isDark(color) == DARK;
     }
 
     private static boolean isDark(Color color) {
-        if (color == null) {
-            return false;
-        }
-        RGB rgb = color.getRGB();
-        double luminance = (0.2126 * rgb.red + 0.7152 * rgb.green + 0.0722 * rgb.blue) / 255.0;
-        return luminance < 0.35;
+        return color != null && Theme.isDark(color.getRGB());
     }
 
     /** Turn off the blue macOS focus ring; we show focus ourselves in the accent color. */

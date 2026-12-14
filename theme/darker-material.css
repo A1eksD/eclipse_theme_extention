@@ -250,6 +250,29 @@ CTabItem.busy {
     color: #B0BEC5;
 }
 
+/* The Light theme colors views with more specific ".View ..." rules
+   (light gray trees and panels). Same selectors here, so every panel keeps
+   the card color in both themes. */
+.View Composite,
+.View Composite Label,
+.View ToolBar,
+.View Group,
+.View Group Label,
+.View Section,
+.View BusyIndicator,
+.View SashForm,
+.View Link,
+.View FormText,
+.View Canvas,
+.View FigureCanvas,
+.View TitleRegion,
+.MPartStack.active .View TitleRegion,
+.View Composite Tree,
+.View Composite Tree[swt-lines-visible=false],
+.View Composite Table {
+    background-color: #212121;
+}
+
 .MPart Section > Label {
     background-color: #212121;
     color: #82AAFF;

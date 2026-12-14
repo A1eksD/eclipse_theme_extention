@@ -8,6 +8,8 @@
 
 # 1. Merges the CSS sources from css/ into ONE file: theme/darker-material.css
 #    (without @import). It is attached to Eclipse's built-in dark theme.
+#    From the same rules, with light colors: theme/lighter-material.css for the
+#    built-in light theme (tools/light_css.py).
 # 2. Compiles the Java part from src/ (random accent color at startup).
 # 3. Packages the plugin as a JAR into dist/.
 # Optional: ./build.sh install  -> additionally copies the JAR to Eclipse/dropins.
@@ -33,6 +35,9 @@ if grep -q '@import' "$OUT_CSS"; then
 fi
 echo "CSS merged: $OUT_CSS"
 
+LIGHT_CSS=theme/lighter-material.css
+python3 -I tools/light_css.py css/darker-ui.css "$LIGHT_CSS"
+
 ECLIPSE_HOME="${ECLIPSE_HOME:-/Applications/Eclipse.app/Contents/Eclipse}"
 
 # Generate precedence over the dark styles of other plugins (JDT, SAP ADT ...).
@@ -46,10 +51,12 @@ fi
 # would make Eclipse abort at startup.
 CSS_CORE=$(ls "$ECLIPSE_HOME"/plugins/org.eclipse.e4.ui.css.core_*.jar 2>/dev/null | tail -1)
 if [ -n "$CSS_CORE" ]; then
-  java -cp "$CSS_CORE" tools/CssCheck.java "$OUT_CSS" || {
-    echo "ERROR: Eclipse cannot read $OUT_CSS. Nothing was built or installed." >&2
-    exit 1
-  }
+  for css in "$OUT_CSS" "$LIGHT_CSS"; do
+    java -cp "$CSS_CORE" tools/CssCheck.java "$css" || {
+      echo "ERROR: Eclipse cannot read $css. Nothing was built or installed." >&2
+      exit 1
+    }
+  done
 else
   echo "WARNING: No Eclipse found at $ECLIPSE_HOME, CSS check skipped." >&2
 fi

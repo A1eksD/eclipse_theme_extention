@@ -30,7 +30,8 @@ import javax.imageio.ImageIO;
  * Original designs, no copied graphics; only the JDK is used.
  *
  * Usage (build.sh does not run this automatically, the PNGs are in the repo):
- *   java tools/IconGen.java icons
+ *   java tools/IconGen.java icons              dark theme
+ *   java tools/IconGen.java icons/light light  light theme
  *
  * Grid: 16 x 16 units. Lines sit on half units so they are sharp at
  * 16 px (1 px wide) and at @2x = 32 px (2 px wide). The shapes use almost
@@ -38,27 +39,55 @@ import javax.imageio.ImageIO;
  * IntelliJ).
  */
 public class IconGen {
-    // Base colors as in the dark IntelliJ icons
-    static final Color STROKE = new Color(0xCED0D6);
-    static final Color FILL = new Color(0x43454A);
-    static final Color DIM = new Color(0x6F737A);
-    static final Color DARK = new Color(0x2B2D30);
+    // Base colors as in the dark IntelliJ icons; light() swaps in the light set.
+    static Color STROKE = new Color(0xCED0D6);
+    static Color FILL = new Color(0x43454A);
+    static Color DIM = new Color(0x6F737A);
+    /** Panel background: cut-out behind badges. */
+    static Color DARK = new Color(0x2B2D30);
+    /** Letter on a colored square (TS); JS always uses a dark letter on yellow. */
+    static Color INK = new Color(0x2B2D30);
+    static final Color INK_ON_YELLOW = new Color(0x2B2D30);
     // Accents per type
-    static final Color BLUE = new Color(0x548AF7);
-    static final Color BLUE_FILL = new Color(0x25324D);
-    static final Color GREEN = new Color(0x5FB865);
-    static final Color GREEN_FILL = new Color(0x253627);
-    static final Color ORANGE = new Color(0xE08855);
-    static final Color AMBER = new Color(0xD9A343);
-    static final Color YELLOW = new Color(0xE5C07B);
-    static final Color RED = new Color(0xE06C75);
-    static final Color PURPLE = new Color(0xB07FE0);
-    static final Color PURPLE_FILL = new Color(0x3A2D4D);
-    static final Color TEAL = new Color(0x4FB5A5);
-    static final Color TEAL_FILL = new Color(0x1F3A36);
+    static Color BLUE = new Color(0x548AF7);
+    static Color BLUE_FILL = new Color(0x25324D);
+    static Color GREEN = new Color(0x5FB865);
+    static Color GREEN_FILL = new Color(0x253627);
+    static Color ORANGE = new Color(0xE08855);
+    static Color AMBER = new Color(0xD9A343);
+    static Color YELLOW = new Color(0xE5C07B);
+    static Color RED = new Color(0xE06C75);
+    static Color PURPLE = new Color(0xB07FE0);
+    static Color PURPLE_FILL = new Color(0x3A2D4D);
+    static Color TEAL = new Color(0x4FB5A5);
+    static Color TEAL_FILL = new Color(0x1F3A36);
+
+    /** Colors for the Light theme: dark outlines, pale fills, as in IntelliJ's light icons. */
+    static void light() {
+        STROKE = new Color(0x6C707E);
+        FILL = new Color(0xEBECF0);
+        DIM = new Color(0xA8ADBD);
+        DARK = new Color(0xFFFFFF);
+        INK = new Color(0xFFFFFF);
+        BLUE = new Color(0x3574F0);
+        BLUE_FILL = new Color(0xE7EFFD);
+        GREEN = new Color(0x208A3C);
+        GREEN_FILL = new Color(0xE3F4E6);
+        ORANGE = new Color(0xD9601A);
+        AMBER = new Color(0xC27D04);
+        YELLOW = new Color(0xF2B53A);
+        RED = new Color(0xDB3B4B);
+        PURPLE = new Color(0x834DF0);
+        PURPLE_FILL = new Color(0xEFE8FD);
+        TEAL = new Color(0x0E8A7E);
+        TEAL_FILL = new Color(0xE0F3F1);
+    }
 
     public static void main(String[] args) throws Exception {
         File dir = new File(args.length > 0 ? args[0] : "icons");
+        if (args.length > 1 && args[1].equals("light")) {
+            light();
+        }
         dir.mkdirs();
 
         // ---------- Folders
@@ -105,8 +134,8 @@ public class IconGen {
         icon(dir, "file_properties", g -> glyph(g, 8.25, 10.75, () -> keyValue(g, GREEN)));
         icon(dir, "file_markdown", g -> glyph(g, 8.5, 10.75, () -> letterM(g, BLUE)));
         icon(dir, "file_css", g -> glyph(g, 8.25, 10.75, () -> hash(g, PURPLE)));
-        icon(dir, "file_js", g -> letterSquare(g, YELLOW, DARK, 'J'));
-        icon(dir, "file_ts", g -> letterSquare(g, BLUE, DARK, 'T'));
+        icon(dir, "file_js", g -> letterSquare(g, YELLOW, INK_ON_YELLOW, 'J'));
+        icon(dir, "file_ts", g -> letterSquare(g, BLUE, INK, 'T'));
         icon(dir, "file_shell", g -> glyph(g, 8.5, 10.5, () -> prompt(g, GREEN)));
         icon(dir, "file_git", g -> glyph(g, 9.0, 10.5, () -> branch(g, ORANGE)));
         icon(dir, "file_image", g -> picture(g, TEAL));

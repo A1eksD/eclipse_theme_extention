@@ -10,12 +10,15 @@
 package de.devprojekte.eclipsestyle;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
+import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
@@ -37,7 +40,7 @@ import org.eclipse.ui.PlatformUI;
  * Panels as rounded "islands" like in the new IntelliJ UI.
  *
  * Each view (Package Explorer, editor, console ...) sits as its own card with
- * rounded corners on the dark window background, with a small gap to its
+ * rounded corners on the window background, with a small gap to its
  * neighbors and to the window edge.
  *
  * Gaps: Eclipse arranges the panels with its SashLayout. Its fields sashWidth
@@ -88,7 +91,11 @@ final class RoundedPanels {
         }
     }
 
-    private static final RGB GAP_COLOR = new RGB(0x1A, 0x1A, 0x1A);
+    private static final RGB GAP_COLOR = Theme.bar();
+    /** Thin outline of a minimized view shown as a popup, so it stands out from the editor below it. */
+    private static final RGB POPUP_OUTLINE = Theme.dark() ? new RGB(0x3C, 0x3F, 0x44) : new RGB(0xC9, 0xCC, 0xD6);
+    /** Layout Eclipse gives the container of a minimized view shown as a popup (with a resize border). */
+    private static final String TRIM_PANE_LAYOUT = "TrimPaneLayout";
 
     static volatile Backdrop backdrop = new Backdrop() {
         @Override
@@ -181,6 +188,15 @@ final class RoundedPanels {
             }
             if (child instanceof CTabFolder folder && isCard(folder)) {
                 round(folder);
+                if (isPopup(folder)) {
+                    // The popup's container has a resize border around the card that Eclipse
+                    // fills with the window color: a square frame over the editor. Transparent,
+                    // the editor below shows through and only the rounded card remains.
+                    Composite host = folder.getParent();
+                    if (host.getBackgroundImage() != clear(host.getDisplay())) {
+                        host.setBackgroundImage(clear(host.getDisplay()));
+                    }
+                }
             }
             if (child instanceof Composite composite) {
                 Layout layout = composite.getLayout();
@@ -207,6 +223,16 @@ final class RoundedPanels {
         Object cls = folder.getData(CSS_CLASS_KEY);
         String c = cls instanceof String s ? s : "";
         return c.contains("MPartStack");
+    }
+
+    /**
+     * A minimized view shown over the editor after a click on its icon in the side bar.
+     * Eclipse moves the stack into a container with TrimPaneLayout for that time.
+     */
+    static boolean isPopup(CTabFolder folder) {
+        Composite parent = folder.getParent();
+        Layout layout = parent == null ? null : parent.getLayout();
+        return layout != null && layout.getClass().getName().endsWith(TRIM_PANE_LAYOUT);
     }
 
     /** Gaps in the SashLayout; outer margin only on the outermost one, otherwise it would double. */
@@ -330,7 +356,8 @@ final class RoundedPanels {
         Shell shell = folder.getShell();
         Point origin = folder.getDisplay().map(folder, shell, 0, 0);
         boolean maximized = folder.getMaximized() || folder.getMinimized();
-        String key = size + "|" + origin + "|" + backdropVersion + "|" + maximized;
+        boolean popup = isPopup(folder);
+        String key = size + "|" + origin + "|" + backdropVersion + "|" + maximized + "|" + popup;
         Corners corners = CACHE.get(folder);
         if (corners == null || !corners.key().equals(key)) {
             if (corners != null) {
@@ -348,12 +375,44 @@ final class RoundedPanels {
         gc.drawImage(corners.topRight(), size.x - r, 0);
         gc.drawImage(corners.bottomLeft(), 0, size.y - r);
         gc.drawImage(corners.bottomRight(), size.x - r, size.y - r);
+        if (popup) {
+            Color outline = new Color(POPUP_OUTLINE);
+            gc.setAntialias(SWT.ON);
+            gc.setLineWidth(1);
+            gc.setForeground(outline);
+            gc.drawRoundRectangle(0, 0, size.x - 1, size.y - 1, 2 * r, 2 * r);
+        }
     }
 
     private static Corners build(CTabFolder folder, Shell shell, Point origin, Point size, String key) {
         int r = RADIUS;
         Display display = folder.getDisplay();
         Backdrop b = backdrop;
+        if (isPopup(folder)) {
+            // A popup lies over other cards (mostly the editor): behind its corners is
+            // that card's color, not the window background.
+            Backdrop window = b;
+            List<CTabFolder> below = new ArrayList<>();
+            collectCards(shell, folder, below);
+            b = new Backdrop() {
+                @Override
+                public RGB gap(Shell s, double x, double y) {
+                    for (CTabFolder card : below) {
+                        Point at = card.getDisplay().map(card, s, 0, 0);
+                        Point sz = card.getSize();
+                        if (x >= at.x && y >= at.y && x < at.x + sz.x && y < at.y + sz.y) {
+                            return bodyColor(card);
+                        }
+                    }
+                    return window.gap(s, x, y);
+                }
+
+                @Override
+                public RGB card(CTabFolder f, double x, double y) {
+                    return window.card(f, x, y);
+                }
+            };
+        }
         boolean filled = b.card(folder, origin.x + INSET, origin.y + size.y / 2.0) != null;
         Image tl = corner(display, b, shell, folder, origin, 0, 0, r, r, r, filled, false);
         Image tr = corner(display, b, shell, folder, origin, size.x - r, 0, 0, r, r, filled, false);
@@ -361,6 +420,7 @@ final class RoundedPanels {
         Image br = corner(display, b, shell, folder, origin, size.x - r, size.y - r, 0, 0, r, filled, false);
         Image ml = corner(display, b, shell, folder, origin, 0, size.y - r, r, 0, r, filled, true);
         Image mr = corner(display, b, shell, folder, origin, size.x - r, size.y - r, 0, 0, r, filled, true);
+        // The masks lie above the card, so they also carry the popup outline at the bottom corners.
         return new Corners(key, tl, tr, bl, br, ml, mr);
     }
 
@@ -375,6 +435,7 @@ final class RoundedPanels {
             int px, int py, int cx, int cy, int r, boolean filled, boolean mask) {
         RGB plain = bodyColor(folder);
         double innerR = r - INSET;
+        boolean outlined = mask && isPopup(folder);
         return new Image(display, (int zoom) -> {
             double scale = zoom / 100.0;
             int n = Math.max(1, (int) Math.round(r * scale));
@@ -397,6 +458,11 @@ final class RoundedPanels {
                         // Card color in the ring, the color behind outside, transparent inside.
                         RGB ring = inner != null ? inner : plain;
                         double inside = Math.max(0, Math.min(1, (innerR - dist) * scale + 0.5));
+                        if (outlined) {
+                            // 1 pt outline just inside the arc, as drawn along the straight edges.
+                            double line = Math.max(0, Math.min(1, (dist - (r - 1)) * scale + 0.5)) - outside;
+                            ring = mix(ring, POPUP_OUTLINE, outside >= 1 ? 0 : line / (1 - outside));
+                        }
                         c = mix(ring, back, outside);
                         a = outside > 0 ? 1 : 1 - inside;
                     } else if (inner != null) {
@@ -413,6 +479,21 @@ final class RoundedPanels {
             data.alphaData = alpha;
             return data;
         });
+    }
+
+    /** Visible cards of the window except the given one. */
+    private static void collectCards(Composite parent, CTabFolder except, List<CTabFolder> out) {
+        for (Control child : parent.getChildren()) {
+            if (!child.isVisible()) {
+                continue;
+            }
+            if (child instanceof CTabFolder folder && folder != except && isCard(folder)) {
+                out.add(folder);
+            }
+            if (child instanceof Composite composite && child != except) {
+                collectCards(composite, except, out);
+            }
+        }
     }
 
     /**

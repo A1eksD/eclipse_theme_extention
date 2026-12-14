@@ -7,23 +7,27 @@
 <plugin>
    <!--
       Darker Material is NOT a theme of its own, but an add-on to Eclipse's
-      built-in dark theme ("Dark" / "Dunkel").
+      built-in themes "Dark" and "Light" (same rules, light colors generated
+      by tools/light_css.py).
 
       Why: many plugins (JDT, Debug, EGit, SAP ABAP Development Tools ...) attach
       their dark colors only to exactly this theme. A separate theme would lose all
       of that. This way everything is kept and our colors are applied on top.
 
-      Enable: Settings > General > Appearance > Theme = Dark.
+      Enable: Settings > General > Appearance > Theme = Dark or Light.
       Disable: remove the JAR from dropins/.
    -->
    <extension point="org.eclipse.e4.ui.css.swt.theme">
       <stylesheet uri="theme/darker-material.css">
          <themeid refid="org.eclipse.e4.ui.css.theme.e4_dark"></themeid>
       </stylesheet>
+      <stylesheet uri="theme/lighter-material.css">
+         <themeid refid="org.eclipse.e4.ui.css.theme.e4_default"></themeid>
+      </stylesheet>
    </extension>
 
    <!--
-      Runs at startup (only with the dark theme):
+      Runs at startup (with the Dark and the Light theme):
       - random accent color like the project color in IntelliJ (AccentGlow),
         can be disabled individually with -Dde.devprojekte.eclipsestyle.glow=false
       - flat buttons, checkboxes and fields in Material style (MaterialControls),

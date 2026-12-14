@@ -32,6 +32,181 @@ final class IconDump {
     private IconDump() {
     }
 
+    /**
+     * Debug only (-Dde.devprojekte.eclipsestyle.demo=fastview): minimizes the stack
+     * of the given view and shows it again as a popup over the editor, the way a
+     * click on its icon in the side bar does. For screenshots without clicking.
+     */
+    static void demo(Display display, String view) {
+        System.out.println("DEMO scheduled " + view);
+        display.timerExec(10000, () -> {
+            for (Shell shell : display.getShells()) {
+                restoreAll(shell);
+            }
+        });
+        display.timerExec(13000, () -> {
+            for (Shell shell : display.getShells()) {
+                ToolItem min = find(shell, view, "Minimize");
+                if (min == null) {
+                    min = find(shell, view, "Minimieren");
+                }
+                if (min == null) {
+                    ToolItem trim = findTip(shell, view);
+                    if (trim != null) {
+                        for (Shell sh : display.getShells()) {
+                            selectFirst(sh);
+                        }
+                        showTrimStack(trim);
+                        System.out.println("DEMO shown " + view);
+                        return;
+                    }
+                }
+                if (min != null) {
+                    min.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                    System.out.println("DEMO minimized " + view);
+                    display.timerExec(2500, () -> {
+                        ToolItem trim = findTip(shell, view);
+                        if (trim != null) {
+                            trim.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                            System.out.println("DEMO shown " + view);
+                        }
+                    });
+                    return;
+                }
+            }
+        });
+    }
+
+    private static void listTips(Composite parent, String path) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof ToolBar bar) {
+                for (ToolItem item : bar.getItems()) {
+                    System.out.println("DEMO tip " + path + "/" + parent.getClass().getSimpleName() + " ["
+                            + item.getToolTipText() + "] text=" + item.getText() + " vis=" + bar.isVisible());
+                }
+            } else if (c instanceof Composite k) {
+                listTips(k, path + "/" + c.getClass().getSimpleName());
+            }
+        }
+    }
+
+    /** Calls TrimStack.showStack(true) of the trim item's stack (the same as clicking it). */
+    private static void showTrimStack(ToolItem item) {
+        for (int type : new int[] { SWT.Selection, SWT.MouseDown, SWT.MouseUp }) {
+            for (org.eclipse.swt.widgets.Listener l : (type == SWT.Selection ? item.getListeners(type)
+                    : item.getParent().getListeners(type))) {
+                Object target = l instanceof org.eclipse.swt.widgets.TypedListener t ? t.getEventListener() : l;
+                for (java.lang.reflect.Field f : target.getClass().getDeclaredFields()) {
+                    if (f.getType().getName().endsWith("TrimStack")) {
+                        try {
+                            f.setAccessible(true);
+                            Object stack = f.get(target);
+                            stack.getClass().getMethod("showStack", boolean.class).invoke(stack, true);
+                            return;
+                        } catch (ReflectiveOperationException | RuntimeException e) {
+                            System.out.println("DEMO showStack failed " + e);
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("DEMO no TrimStack found");
+    }
+
+    /** Selects the first row of every visible tree, to show the selection. */
+    private static void selectFirst(Composite parent) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof org.eclipse.swt.widgets.Tree t && t.getItemCount() > 0) {
+                org.eclipse.swt.widgets.TreeItem first = t.getItem(0);
+                first.setExpanded(true);
+                t.setSelection(first.getItemCount() > 4 ? first.getItem(4) : first);
+                System.out.println("DEMO selected in tree");
+            } else if (c instanceof Composite k) {
+                selectFirst(k);
+            }
+        }
+    }
+
+    /** Eclipse maximizes its welcome pages at startup; undo that first. */
+    private static void restoreAll(Composite parent) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof CTabFolder f && f.isVisible()) {
+                ToolItem restore = findTipIn(f, "Restore");
+                if (restore == null) {
+                    restore = findTipIn(f, "Wiederherstellen");
+                }
+                if (restore != null) {
+                    restore.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                    System.out.println("DEMO restored");
+                    return;
+                }
+            }
+            if (c instanceof Composite k) {
+                restoreAll(k);
+            }
+        }
+    }
+
+    /** The ToolItem with this tooltip in the stack that shows the view. */
+    private static ToolItem find(Composite parent, String view, String tip) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof CTabFolder f && f.isVisible()) {
+                for (CTabItem item : f.getItems()) {
+                    if (view.equals(item.getText())) {
+                        ToolItem hit = findTipIn(f, tip);
+                        if (hit != null) {
+                            return hit;
+                        }
+                    }
+                }
+            }
+            if (c instanceof Composite k) {
+                ToolItem hit = find(k, view, tip);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static ToolItem findTipIn(Composite parent, String tip) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof ToolBar bar) {
+                for (ToolItem item : bar.getItems()) {
+                    if (item.getToolTipText() != null && item.getToolTipText().startsWith(tip)) {
+                        return item;
+                    }
+                }
+            } else if (c instanceof Composite k) {
+                ToolItem hit = findTipIn(k, tip);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A trim ToolItem (minimized stack) whose tooltip is the view name. */
+    private static ToolItem findTip(Composite parent, String view) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof ToolBar bar && !(bar.getParent() instanceof CTabFolder)) {
+                for (ToolItem item : bar.getItems()) {
+                    if (item.getToolTipText() != null && item.getToolTipText().startsWith(view)) {
+                        return item;
+                    }
+                }
+            } else if (c instanceof Composite k) {
+                ToolItem hit = findTip(k, view);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
+    }
+
     static void schedule(Display display, String dir) {
         display.timerExec(12000, () -> {
             dump(display, new File(dir));

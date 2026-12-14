@@ -68,16 +68,24 @@ final class ModernIcons {
     private static final String DISABLED = "disabled";
     /**
      * Disabled icons: the normal icon color at reduced opacity (like IntelliJ), so they blend
-     * with whatever is behind them (dark bar, accent gradient) and stay visible but muted.
+     * with whatever is behind them (bar, accent gradient) and stay visible but muted.
+     * Dark theme 0.6; the light theme needs 0.7, because the pastel accent behind it is light too.
      */
-    private static final String DISABLED_OPACITY = "0.6";
+    private static final String DISABLED_OPACITY = Theme.dark() ? "0.6" : "0.7";
     private static final String MENU_KEY = "de.devprojekte.eclipsestyle.modernIcons";
 
-    private static final Map<String, String> COLORS = Map.ofEntries(
-            Map.entry("fg", "#CED0D6"), Map.entry("dim", "#8C9099"), Map.entry(DISABLED, "#CED0D6"),
-            Map.entry("green", "#5FB865"), Map.entry("red", "#E06C75"), Map.entry("blue", "#548AF7"),
-            Map.entry("amber", "#D9A343"), Map.entry("yellow", "#E5C07B"), Map.entry("purple", "#B07FE0"),
-            Map.entry("teal", "#4FB5A5"), Map.entry("orange", "#E08855"));
+    /** Icon colors as in IntelliJ's new UI: light icons on the dark theme, dark ones on the light theme. */
+    private static final Map<String, String> COLORS = Theme.dark()
+            ? Map.ofEntries(
+                    Map.entry("fg", "#CED0D6"), Map.entry("dim", "#8C9099"), Map.entry(DISABLED, "#CED0D6"),
+                    Map.entry("green", "#5FB865"), Map.entry("red", "#E06C75"), Map.entry("blue", "#548AF7"),
+                    Map.entry("amber", "#D9A343"), Map.entry("yellow", "#E5C07B"), Map.entry("purple", "#B07FE0"),
+                    Map.entry("teal", "#4FB5A5"), Map.entry("orange", "#E08855"))
+            : Map.ofEntries(
+                    Map.entry("fg", "#4C5059"), Map.entry("dim", "#6C707E"), Map.entry(DISABLED, "#4C5059"),
+                    Map.entry("green", "#208A3C"), Map.entry("red", "#DB3B4B"), Map.entry("blue", "#3574F0"),
+                    Map.entry("amber", "#C27D04"), Map.entry("yellow", "#B88A00"), Map.entry("purple", "#834DF0"),
+                    Map.entry("teal", "#0E8A7E"), Map.entry("orange", "#D9601A"));
 
     private record Target(String icon, String color) {
     }

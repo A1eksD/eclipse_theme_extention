@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-import org.eclipse.core.runtime.Platform;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.CCombo;
 import org.eclipse.swt.custom.CLabel;
@@ -73,7 +72,7 @@ public final class AccentGlow implements IStartup {
     public void earlyStartup() {
         Display display = PlatformUI.getWorkbench().getDisplay();
         display.asyncExec(() -> {
-            if (!Painter.isDarkTheme()) {
+            if (!Theme.supported()) {
                 return;
             }
             // First: re-applies the CSS, which must happen before the gradient.
@@ -91,6 +90,12 @@ public final class AccentGlow implements IStartup {
             }
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.rounded"))) {
                 RoundedPanels.install(display);
+            }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.selection"))) {
+                RoundedSelection.install(display);
+            }
+            if (System.getProperty("de.devprojekte.eclipsestyle.demo") != null) {
+                IconDump.demo(display, System.getProperty("de.devprojekte.eclipsestyle.demo"));
             }
             if (System.getProperty("de.devprojekte.eclipsestyle.dumpicons") != null) {
                 IconDump.schedule(display, System.getProperty("de.devprojekte.eclipsestyle.dumpicons"));
@@ -112,10 +117,12 @@ public final class AccentGlow implements IStartup {
         /** Bottom bar (status line) and right trim bar: this is where the second color goes. */
         private static final String STATUS_TRIM_ID = "org-eclipse-ui-trim-status";
         private static final String RIGHT_TRIM_ID = "org-eclipse-ui-trim-vertical2";
+        /** Left side bar with minimized views: gets the same gradient as the gaps, so no hard edge. */
+        private static final String LEFT_TRIM_ID = "org-eclipse-ui-trim-vertical1";
         private static final String EDITOR_AREA_ID = "org-eclipse-ui-editorss";
 
-        /** Base color from css/darker-ui.css: top bar. */
-        private static final RGB BAR_BASE = new RGB(0x1A, 0x1A, 0x1A);
+        /** Base color from css/darker-ui.css (dark) or the generated light CSS: top bar. */
+        private static final RGB BAR_BASE = Theme.bar();
 
         private final Display display;
         private final RGB tint;
@@ -169,17 +176,20 @@ public final class AccentGlow implements IStartup {
         Painter(Display display) {
             this.display = display;
             // Random hue, fixed saturation and brightness, so every color looks
-            // calm on the dark theme and text stays readable.
+            // calm and text stays readable: deep tones on the dark theme, pastel
+            // tones on the light theme.
             float hue = new Random().nextFloat() * 360f;
-            this.tint = new RGB(hue, 0.50f, 0.36f);
+            boolean dark = Theme.dark();
+            this.tint = dark ? new RGB(hue, 0.50f, 0.36f) : new RGB(hue, 0.30f, 0.93f);
             // Second color as in the Slack themes: not the same one but a
             // neighboring hue (45 degrees further on the color wheel), a bit stronger.
             // That way both match: purple -> pink, blue -> violet, green -> turquoise.
-            this.tint2 = new RGB((hue + 45f) % 360f, 0.55f, 0.38f);
+            this.tint2 = dark ? new RGB((hue + 45f) % 360f, 0.55f, 0.38f)
+                    : new RGB((hue + 45f) % 360f, 0.34f, 0.92f);
         }
 
         void install() {
-            if (!isDarkTheme()) {
+            if (!Theme.supported()) {
                 return;
             }
             Listener schedule = event -> {
@@ -210,12 +220,6 @@ public final class AccentGlow implements IStartup {
                 }
             };
             refresh();
-        }
-
-        static boolean isDarkTheme() {
-            String themeId = Platform.getPreferencesService()
-                    .getString("org.eclipse.e4.ui.css.swt.theme", "themeid", "", null);
-            return themeId.contains("dark");
         }
 
         private void refresh() {
@@ -280,10 +284,11 @@ public final class AccentGlow implements IStartup {
             }
             List<Control> topBars = new ArrayList<>();
             List<Control> bottomBars = new ArrayList<>();
+            List<Control> sideBars = new ArrayList<>();
             List<CTabFolder> viewStacks = new ArrayList<>();
             List<Composite> gaps = new ArrayList<>();
             Control[] editorArea = new Control[1];
-            collect(shell, topBars, bottomBars, viewStacks, gaps, editorArea);
+            collect(shell, topBars, bottomBars, sideBars, viewStacks, gaps, editorArea);
 
             int editorLeft = editorArea[0] != null && editorArea[0].isVisible()
                     ? toShell(shell, editorArea[0]).x
@@ -340,6 +345,12 @@ public final class AccentGlow implements IStartup {
             for (Composite gap : gaps) {
                 paintArea(shell, gap, both, BAR_BASE, 0, wanted);
             }
+            // Left side bar (minimized views): continues the gradient of the top bar and
+            // the gaps, otherwise it shows as a plain strip with a hard corner.
+            for (Control bar : sideBars) {
+                paintArea(shell, bar, both, BAR_BASE, 0, wanted);
+                glassChildren(shell, bar, both, wanted);
+            }
             // The left sidebar is a card like all others: plain sidebar tone, no gradient.
             // The toolbars in the cards (minimize/maximize, view toolbar) would otherwise
             // show darker boxes on the card: make them transparent.
@@ -363,7 +374,7 @@ public final class AccentGlow implements IStartup {
 
         /** Finds the top bar, view stacks and editor area. */
         private void collect(Composite parent, List<Control> topBars, List<Control> bottomBars,
-                List<CTabFolder> viewStacks, List<Composite> gaps, Control[] editorArea) {
+                List<Control> sideBars, List<CTabFolder> viewStacks, List<Composite> gaps, Control[] editorArea) {
             for (Control child : parent.getChildren()) {
                 if (!child.isVisible()) {
                     continue;
@@ -375,6 +386,10 @@ public final class AccentGlow implements IStartup {
                 }
                 if (STATUS_TRIM_ID.equals(id) || RIGHT_TRIM_ID.equals(id)) {
                     bottomBars.add(child);
+                    continue;
+                }
+                if (LEFT_TRIM_ID.equals(id)) {
+                    sideBars.add(child);
                     continue;
                 }
                 if (EDITOR_AREA_ID.equals(id)) {
@@ -391,7 +406,7 @@ public final class AccentGlow implements IStartup {
                             && SASH_LAYOUT.equals(composite.getLayout().getClass().getName())) {
                         gaps.add(composite);
                     }
-                    collect(composite, topBars, bottomBars, viewStacks, gaps, editorArea);
+                    collect(composite, topBars, bottomBars, sideBars, viewStacks, gaps, editorArea);
                 }
             }
         }
