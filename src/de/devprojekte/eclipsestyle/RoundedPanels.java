@@ -1,7 +1,7 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
@@ -34,56 +34,56 @@ import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 
 /**
- * Bereiche als abgerundete "Inseln" wie im neuen IntelliJ-UI.
+ * Panels as rounded "islands" like in the new IntelliJ UI.
  *
- * Jede Ansicht (Package Explorer, Editor, Konsole ...) liegt als eigene Karte
- * mit runden Ecken auf der dunklen Fensterflaeche, mit kleinem Abstand zu den
- * Nachbarn und zum Fensterrand.
+ * Each view (Package Explorer, editor, console ...) sits as its own card with
+ * rounded corners on the dark window background, with a small gap to its
+ * neighbors and to the window edge.
  *
- * Abstaende: Eclipse ordnet die Bereiche mit seinem SashLayout an. Dessen
- * Felder sashWidth (Abstand zwischen Bereichen) und margin* (Rand aussen) sind
- * nicht oeffentlich und werden per Reflection gesetzt. Fehlt das Feld in einer
- * anderen Eclipse-Version, bleibt einfach alles, wie es ist.
+ * Gaps: Eclipse arranges the panels with its SashLayout. Its fields sashWidth
+ * (gap between panels) and margin* (outer margin) are not public and are set
+ * via reflection. If a field is missing in another Eclipse version, everything
+ * simply stays as it is.
  *
- * Runde Ecken: Der Inhalt jeder Karte wird auf einen kleinen Innenabstand (INSET)
- * begrenzt, damit er nie in die Ecken reicht. (Eclipse legt ihn sonst bis ueber
- * den unteren Rand; marginWidth/marginHeight der CTabFolder beachtet der
- * Eclipse-Renderer nicht, gemessen.) Die Ecken selbst uebermalt das Plugin nach
- * dem Zeichnen der Karte mit der Farbe dahinter, kantengeglaettet ueber einen
- * Alphakanal. Bewusst ohne Core-Animation-Ebenen: Mit Ebenen zeichnet macOS die
- * Hintergrundbilder der Akzentfarbe je nach Ebene gespiegelt oder versetzt
- * (ausprobiert), und das aendert sich beim Bedienen.
+ * Rounded corners: The content of each card is restricted to a small inset
+ * (INSET) so that it never reaches into the corners. (Otherwise Eclipse extends
+ * it past the bottom edge; the Eclipse renderer ignores the CTabFolder's
+ * marginWidth/marginHeight, measured.) After the card is drawn, the plugin
+ * paints over the corners themselves with the color behind them, anti-aliased
+ * via an alpha channel. Deliberately without Core Animation layers: with
+ * layers, macOS draws the accent color's background images mirrored or offset
+ * depending on the layer (tested), and that changes during interaction.
  *
- * Abschalten: Eclipse mit -Dde.devprojekte.eclipsestyle.rounded=false starten.
+ * To disable: start Eclipse with -Dde.devprojekte.eclipsestyle.rounded=false.
  */
 final class RoundedPanels {
 
-    /** Abstand zwischen den Karten und zum Fensterrand, in Punkten. */
+    /** Gap between the cards and to the window edge, in points. */
     static final int GAP = 6;
-    /** Eckenradius der Karten, in Punkten. */
+    /** Corner radius of the cards, in points. */
     static final int RADIUS = 10;
     /**
-     * Innenabstand des Inhalts zum Kartenrand, in Punkten. Mit 3 liegt die Ecke des
-     * Inhalts bei Radius 10 gerade noch innerhalb des Bogens (Abstand zum
-     * Mittelpunkt sqrt(7^2 + 7^2) < 10).
+     * Inset of the content from the card edge, in points. With 3, the corner of the
+     * content still lies just inside the arc at radius 10 (distance to the
+     * center sqrt(7^2 + 7^2) < 10).
      */
     static final int INSET = 3;
 
     private static final String SASH_LAYOUT = "org.eclipse.e4.ui.workbench.renderers.swt.SashLayout";
     private static final String CSS_CLASS_KEY = "org.eclipse.e4.ui.css.CssClassName";
     private static final String PAINT_KEY = "de.devprojekte.eclipsestyle.roundedPaint";
-    /** Markiert die kleinen Masken ueber den unteren Ecken (siehe mask). */
+    /** Marks the small masks over the bottom corners (see mask). */
     static final String MASK_KEY = "de.devprojekte.eclipsestyle.cornerMask";
 
-    /** Woher die Farben fuer die Ecken kommen; die Akzentfarbe ersetzt das. */
+    /** Where the colors for the corners come from; the accent color replaces this. */
     interface Backdrop {
-        /** Farbe der Flaeche hinter den Karten an einem Fensterpunkt (Punkte). */
+        /** Color of the area behind the cards at a window point (in points). */
         RGB gap(Shell shell, double x, double y);
 
-        /** Farbe der Karte selbst an einem Fensterpunkt, oder null, wenn sie einfarbig ist. */
+        /** Color of the card itself at a window point, or null if it is a solid color. */
         RGB card(CTabFolder folder, double x, double y);
 
-        /** Zeichnet den Inhalt der Karte (Verlauf), bevor die Ecken darueber kommen. */
+        /** Paints the card's content (gradient) before the corners are drawn over it. */
         default void paint(CTabFolder folder, GC gc) {
         }
     }
@@ -102,10 +102,10 @@ final class RoundedPanels {
         }
     };
 
-    /** Zaehler, damit die Eckbilder neu entstehen, wenn sich die Farben aendern. */
+    /** Counter so that the corner images are recreated when the colors change. */
     private static int backdropVersion;
 
-    /** Fertige Eckbilder je Karte. */
+    /** Prepared corner images per card. */
     private static final Map<CTabFolder, Corners> CACHE = new WeakHashMap<>();
 
     private record Corners(String key, Image topLeft, Image topRight, Image bottomLeft, Image bottomRight,
@@ -124,8 +124,8 @@ final class RoundedPanels {
 
     static void install(Display display) {
         Runnable run = () -> apply(display);
-        // Neue oder neu angeordnete Bereiche: kurz sammeln, dann einmal anwenden.
-        // timerExec mit demselben Runnable verschiebt den Termin nur.
+        // New or rearranged panels: collect briefly, then apply once.
+        // timerExec with the same Runnable only postpones the scheduled run.
         Listener schedule = event -> {
             if (event.widget instanceof Composite && !display.isDisposed()) {
                 display.timerExec(60, run);
@@ -133,7 +133,7 @@ final class RoundedPanels {
         };
         display.addFilter(SWT.Show, schedule);
         display.addFilter(SWT.Resize, schedule);
-        // Eclipse setzt den Inhalt beim Tab-Wechsel und Groessenwechsel neu: sofort begrenzen.
+        // Eclipse repositions the content on tab switches and resizes: restrict it immediately.
         Listener fit = event -> {
             if (event.widget instanceof Control control && control.getParent() instanceof CTabFolder folder
                     && folder.getData(PAINT_KEY) != null) {
@@ -145,7 +145,7 @@ final class RoundedPanels {
         apply(display);
     }
 
-    /** Die Farben hinter den Karten haben sich geaendert: Ecken neu zeichnen. */
+    /** The colors behind the cards have changed: redraw the corners. */
     static void backdropChanged(Shell shell) {
         backdropVersion++;
         redrawCards(shell);
@@ -193,15 +193,15 @@ final class RoundedPanels {
         }
     }
 
-    /** true, wenn die Flaeche eine runde Karte ist, die ihre Ecken selbst zeichnet. */
+    /** true if the control is a rounded card that draws its own corners. */
     static boolean isCard(Control control) {
         return control instanceof CTabFolder folder && control.getData(PAINT_KEY) != null && isCard(folder);
     }
 
     /**
-     * Ansichts- und Editor-Stapel. Der Editorbereich (MArea) selbst ist keine Karte:
-     * Bei geteilten Editoren wird so jeder Editor-Stapel eine eigene Karte, und die
-     * Flaeche dazwischen zeigt wie ueberall den Hintergrund des Fensters.
+     * View and editor stacks. The editor area (MArea) itself is not a card: with
+     * split editors, each editor stack thus becomes its own card, and the area in
+     * between shows the window background, as everywhere else.
      */
     private static boolean isCard(CTabFolder folder) {
         Object cls = folder.getData(CSS_CLASS_KEY);
@@ -209,7 +209,7 @@ final class RoundedPanels {
         return c.contains("MPartStack");
     }
 
-    /** Abstaende im SashLayout; Rand aussen nur beim aeussersten, sonst doppelt. */
+    /** Gaps in the SashLayout; outer margin only on the outermost one, otherwise it would double. */
     private static void spread(Composite host, Layout layout, boolean outermost) {
         try {
             boolean changed = setInt(layout, "sashWidth", GAP);
@@ -223,7 +223,7 @@ final class RoundedPanels {
                 host.layout(true);
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            // andere Eclipse-Version: Abstaende bleiben wie sie sind
+            // different Eclipse version: gaps stay as they are
         }
     }
 
@@ -237,7 +237,7 @@ final class RoundedPanels {
         return true;
     }
 
-    /** Inhalt begrenzen und die Ecken nach dem Zeichnen der Karte uebermalen. */
+    /** Restrict the content and paint over the corners after the card is drawn. */
     private static void round(CTabFolder folder) {
         if (folder.getData(PAINT_KEY) == null) {
             folder.setData(PAINT_KEY, Boolean.TRUE);
@@ -249,9 +249,9 @@ final class RoundedPanels {
                     gone.dispose();
                 }
             });
-            // Unten reicht der Inhalt (Baum, Editor, Webseite ...) bis an die Ecken. Er ist
-            // ein eigenes Steuerelement, ueber das die Karte nicht malen kann. Zwei kleine,
-            // durchsichtige Masken darueber runden auch seine Ecken ab.
+            // At the bottom the content (tree, editor, web page ...) reaches into the corners.
+            // It is a separate control that the card cannot paint over. Two small
+            // transparent masks on top of it round its corners as well.
             mask(folder, true);
             mask(folder, false);
             folder.redraw();
@@ -274,7 +274,7 @@ final class RoundedPanels {
 
     private static Image clearImage;
 
-    /** Durchsichtiges Bild: CSS gibt Canvas-Flaechen sonst eine deckende Farbe. */
+    /** Transparent image: otherwise CSS gives Canvas areas an opaque color. */
     private static Image clear(Display display) {
         if (clearImage == null || clearImage.isDisposed()) {
             clearImage = new Image(display, (int zoom) -> {
@@ -286,7 +286,7 @@ final class RoundedPanels {
         return clearImage;
     }
 
-    /** Inhalt der Tabs in den Bereich innerhalb des Innenabstands schieben. */
+    /** Move the tab content into the area within the inset. */
     private static void fit(CTabFolder folder) {
         if (folder.isDisposed()) {
             return;
@@ -365,11 +365,11 @@ final class RoundedPanels {
     }
 
     /**
-     * Eckbild der Groesse r x r an (px, py) in der Karte. (cx, cy) ist der
-     * Kreismittelpunkt im Eckbild. Ausserhalb des Bogens: Farbe dahinter,
-     * kantengeglaettet; innerhalb: Kartenrand (falls filled) oder durchsichtig.
-     * Als Maske (mask): dazu ein Ring in der Kartenfarbe bis zum Bogen des Inhalts
-     * (Radius r - INSET, gleicher Mittelpunkt); erst innerhalb davon durchsichtig.
+     * Corner image of size r x r at (px, py) in the card. (cx, cy) is the circle
+     * center in the corner image. Outside the arc: the color behind, anti-aliased;
+     * inside: card edge (if filled) or transparent.
+     * As a mask (mask): additionally a ring in the card color up to the arc of the
+     * content (radius r - INSET, same center); transparent only inside that.
      */
     private static Image corner(Display display, Backdrop b, Shell shell, CTabFolder folder, Point origin,
             int px, int py, int cx, int cy, int r, boolean filled, boolean mask) {
@@ -385,7 +385,7 @@ final class RoundedPanels {
                     double lx = (x + 0.5) / scale;
                     double ly = (y + 0.5) / scale;
                     double dist = Math.hypot(lx - cx, ly - cy);
-                    // Anteil des Pixels ausserhalb des Bogens (0 innen, 1 aussen).
+                    // Fraction of the pixel outside the arc (0 inside, 1 outside).
                     double outside = Math.max(0, Math.min(1, (dist - r) * scale + 0.5));
                     double wx = origin.x + px + lx;
                     double wy = origin.y + py + ly;
@@ -394,7 +394,7 @@ final class RoundedPanels {
                     RGB c;
                     double a;
                     if (mask) {
-                        // Kartenfarbe im Ring, aussen die Farbe dahinter, innen durchsichtig.
+                        // Card color in the ring, the color behind outside, transparent inside.
                         RGB ring = inner != null ? inner : plain;
                         double inside = Math.max(0, Math.min(1, (innerR - dist) * scale + 0.5));
                         c = mix(ring, back, outside);
@@ -416,8 +416,8 @@ final class RoundedPanels {
     }
 
     /**
-     * Farbe, mit der Eclipse die Flaeche unter den Tabs fuellt (CSS swt-selected-tab-fill).
-     * getBackground() liefert dort eine andere Farbe (gemessen), deshalb aus dem Renderer.
+     * Color Eclipse uses to fill the area below the tabs (CSS swt-selected-tab-fill).
+     * getBackground() returns a different color there (measured), so read it from the renderer.
      */
     private static RGB bodyColor(CTabFolder folder) {
         try {
@@ -432,11 +432,11 @@ final class RoundedPanels {
                     }
                     break;
                 } catch (NoSuchFieldException e) {
-                    // weiter in der Oberklasse
+                    // continue with the superclass
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            // andere Eclipse-Version: Hintergrundfarbe nehmen
+            // different Eclipse version: use the background color
         }
         return folder.getBackground().getRGB();
     }

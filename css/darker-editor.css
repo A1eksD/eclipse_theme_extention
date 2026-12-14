@@ -1,33 +1,33 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
  */
 /*******************************************************************************
- * Darker Material – Editor- und Syntaxfarben
+ * Darker Material - editor and syntax colors
  *
- * Eclipse speichert Editorfarben als Preferences (RGB "r,g,b"). Ein Theme kann
- * sie per CSS setzen. Farben, die du selbst unter Preferences > Java > Editor >
- * Syntax Coloring geaendert hast, behaelt Eclipse bei.
+ * Eclipse stores editor colors as preferences (RGB "r,g,b"). A theme can set
+ * them via CSS. Colors you changed yourself under Preferences > Java > Editor >
+ * Syntax Coloring are kept by Eclipse.
  *
- * Syntax-Palette (wie im Screenshot)
- *   Keywords         #C792EA  199,146,234  kursiv   (public, class, if, return …)
- *   Klassen / Typen  #FFCB6B  255,203,107           (User, RegisterService …)
- *   Interfaces       #FFCB6B  255,203,107  kursiv   (PasswordEncoder …)
- *   Methoden         #82AAFF  130,170,255           (findByEmail, save …)
- *   Parameter        #F78C6C  247,140,108           (body)
- *   Zahlen/Konst.    #F78C6C  247,140,108
+ * Syntax palette (as in the screenshot)
+ *   Keywords         #C792EA  199,146,234  italic   (public, class, if, return ...)
+ *   Classes / types  #FFCB6B  255,203,107           (User, RegisterService ...)
+ *   Interfaces       #FFCB6B  255,203,107  italic   (PasswordEncoder ...)
+ *   Methods          #82AAFF  130,170,255           (findByEmail, save ...)
+ *   Parameters       #F78C6C  247,140,108           (body)
+ *   Numbers/consts   #F78C6C  247,140,108
  *   Strings          #C3E88D  195,232,141
- *   Operatoren       #89DDFF  137,221,255
- *   Kommentare       #616161   97, 97, 97  kursiv
+ *   Operators        #89DDFF  137,221,255
+ *   Comments         #616161   97, 97, 97  italic
  *   Text             #EEFFFF  238,255,255
  ******************************************************************************/
 
 
-/* ########## Allgemeiner Texteditor (gilt fuer alle Editoren) ########## */
+/* ########## General text editor (applies to all editors) ########## */
 
 IEclipsePreferences#org-eclipse-ui-editors:de-devprojekte-eclipsestyle {
     preferences:
@@ -71,7 +71,7 @@ IEclipsePreferences#org-eclipse-ui-editors:de-devprojekte-eclipsestyle {
 }
 
 
-/* ########## Java-Editor (JDT) ########## */
+/* ########## Java editor (JDT) ########## */
 
 IEclipsePreferences#org-eclipse-jdt-ui:de-devprojekte-eclipsestyle {
     preferences:
@@ -171,12 +171,12 @@ IEclipsePreferences#org-eclipse-jdt-ui:de-devprojekte-eclipsestyle {
 }
 
 
-/* ########## Workbench: Hover, Content Assist, Links, ABAP und CDS ##########
- * Alle Keys des Preference-Knotens org.eclipse.ui.workbench muessen in EINEM
- * Block stehen. Zwei Bloecke mit gleichem Selektor wuerden sich ersetzen.
+/* ########## Workbench: hover, content assist, links, ABAP and CDS ##########
+ * All keys of the preference node org.eclipse.ui.workbench must be in ONE
+ * block. Two blocks with the same selector would replace each other.
  *
- * ABAP-Keys (SAP ADT):  com.sap.adt.tools.abapsource.ui.*
- * CDS-Keys  (SAP ADT):  com.sap.cds.ui.*
+ * ABAP keys (SAP ADT):  com.sap.adt.tools.abapsource.ui.*
+ * CDS keys  (SAP ADT):  com.sap.cds.ui.*
  */
 
 IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
@@ -232,7 +232,7 @@ IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
 }
 
 
-/* ########## ABAP-Views ########## */
+/* ########## ABAP views ########## */
 
 #AdtViewTextPage * {
     background-color: #212121;

@@ -1,7 +1,7 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
@@ -25,25 +25,25 @@ import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 
 /**
- * Zeichnet alle Icons des Plugins (Ordner, Dateien, ABAP-Objekte) im Stil der
- * dunklen IntelliJ-Oberflaeche: flache Formen, duenne helle Kontur, sparsame
- * Farbe. Eigene Entwuerfe, keine kopierten Grafiken; nur das JDK wird benutzt.
+ * Draws all icons of the plugin (folders, files, ABAP objects) in the style of
+ * the dark IntelliJ UI: flat shapes, thin light outline, sparing use of color.
+ * Original designs, no copied graphics; only the JDK is used.
  *
- * Aufruf (macht build.sh nicht automatisch, die PNGs liegen im Repo):
+ * Usage (build.sh does not run this automatically, the PNGs are in the repo):
  *   java tools/IconGen.java icons
  *
- * Raster: 16 x 16 Einheiten. Linien liegen auf halben Einheiten, damit sie bei
- * 16 px (1 px breit) und bei @2x = 32 px (2 px breit) scharf sind. Die Formen
- * nutzen das Feld fast ganz aus, damit die Icons neben der Schrift kraeftig
- * wirken (so gross wie bei IntelliJ).
+ * Grid: 16 x 16 units. Lines sit on half units so they are sharp at
+ * 16 px (1 px wide) and at @2x = 32 px (2 px wide). The shapes use almost
+ * the whole area so the icons look bold next to the text (as large as in
+ * IntelliJ).
  */
 public class IconGen {
-    // Grundfarben wie die dunklen IntelliJ-Icons
+    // Base colors as in the dark IntelliJ icons
     static final Color STROKE = new Color(0xCED0D6);
     static final Color FILL = new Color(0x43454A);
     static final Color DIM = new Color(0x6F737A);
     static final Color DARK = new Color(0x2B2D30);
-    // Akzente pro Typ
+    // Accents per type
     static final Color BLUE = new Color(0x548AF7);
     static final Color BLUE_FILL = new Color(0x25324D);
     static final Color GREEN = new Color(0x5FB865);
@@ -61,7 +61,7 @@ public class IconGen {
         File dir = new File(args.length > 0 ? args[0] : "icons");
         dir.mkdirs();
 
-        // ---------- Ordner
+        // ---------- Folders
         icon(dir, "folder", g -> folder(g, STROKE, FILL));
         icon(dir, "folder_closed_project", g -> folder(g, DIM, FILL));
         icon(dir, "folder_source", g -> folder(g, BLUE, BLUE_FILL));
@@ -85,15 +85,15 @@ public class IconGen {
         icon(dir, "library", IconGen::library);
         icon(dir, "jar", IconGen::jar);
 
-        // ---------- Klassen und Objekte (Kreis mit Buchstabe wie IntelliJ)
+        // ---------- Classes and objects (circle with letter as in IntelliJ)
         icon(dir, "java", g -> circleLetter(g, BLUE, BLUE_FILL, 'C'));
         icon(dir, "classfile", g -> circleLetter(g, DIM, FILL, 'C'));
         icon(dir, "abap_class", g -> circleLetter(g, BLUE, BLUE_FILL, 'C'));
         icon(dir, "abap_interface", g -> circleLetter(g, GREEN, GREEN_FILL, 'I'));
         icon(dir, "function", g -> circleLetter(g, PURPLE, PURPLE_FILL, 'F'));
 
-        // ---------- Dateien: nur das farbige Zeichen des Formats, gross und ohne Blatt.
-        // Nur reine Text-Dateien (und ABAP-Includes) bleiben ein Blatt mit Zeilen.
+        // ---------- Files: only the colored symbol of the format, large and without a page.
+        // Only plain text files (and ABAP includes) remain a page with lines.
         icon(dir, "file_text", g -> {
             page(g);
             lines(g, DIM, 3);
@@ -113,7 +113,7 @@ public class IconGen {
         icon(dir, "file_table", g -> glyph(g, 8.5, 11.0, () -> grid(g, GREEN, 9.5)));
         icon(dir, "file_sql", g -> cylinder(g, BLUE, BLUE_FILL, 2.5, 1.5, 11.0, 13.0));
 
-        // ---------- ABAP-Objekte
+        // ---------- ABAP objects
         icon(dir, "abap_program", g -> glyph(g, 8.5, 10.5, () -> prompt(g, PURPLE)));
         icon(dir, "abap_include", g -> {
             page(g);
@@ -147,7 +147,7 @@ public class IconGen {
         }
     }
 
-    /** Vergroesserung, die glyph() gerade anwendet; Striche bleiben dabei gleich dick. */
+    /** Magnification currently applied by glyph(); strokes keep the same width. */
     static double zoom = 1;
 
     static BasicStroke thin() {
@@ -159,8 +159,8 @@ public class IconGen {
     }
 
     /**
-     * Zeichnet ein Format-Zeichen (entworfen um cx/cy im unteren Teil des Feldes)
-     * vergroessert in die Mitte des ganzen Feldes.
+     * Draws a format symbol (designed around cx/cy in the lower part of the area)
+     * magnified into the center of the whole area.
      */
     static void glyph(Graphics2D g, double cx, double cy, Runnable draw) {
         java.awt.geom.AffineTransform before = g.getTransform();
@@ -198,9 +198,9 @@ public class IconGen {
         g.draw(p);
     }
 
-    // ------------------------------------------------------------ Ordner
+    // ------------------------------------------------------------ Folders
 
-    /** Ordner ueber fast das ganze Feld: Reiter oben links, Koerper 15 x 11. */
+    /** Folder covering almost the whole area: tab at top left, body 15 x 11. */
     static void folder(Graphics2D g, Color stroke, Color fill) {
         Path2D p = new Path2D.Double();
         p.moveTo(0.5, 3.0);
@@ -220,7 +220,7 @@ public class IconGen {
         line(g, 0.5, 5.5, 15.5, 5.5);
     }
 
-    /** Kleines Quadrat unten rechts wie bei IntelliJ-Modulen. */
+    /** Small square at bottom right as on IntelliJ modules. */
     static void badge(Graphics2D g, Color c) {
         g.setColor(DARK);
         g.fill(new RoundRectangle2D.Double(9, 9, 7, 7, 2.5, 2.5));
@@ -228,7 +228,7 @@ public class IconGen {
         g.fill(new RoundRectangle2D.Double(10, 10, 5.5, 5.5, 2, 2));
     }
 
-    /** Punkt in der Mitte: Paket. */
+    /** Dot in the center: package. */
     static void dot(Graphics2D g, Color c, boolean filled) {
         g.setColor(c);
         if (filled) {
@@ -238,7 +238,7 @@ public class IconGen {
         }
     }
 
-    /** Bibliothek: drei Buchruecken, der rechte schraeg. */
+    /** Library: three book spines, the right one tilted. */
     static void library(Graphics2D g) {
         RoundRectangle2D a = new RoundRectangle2D.Double(1.5, 1.5, 3.5, 13, 1.2, 1.2);
         RoundRectangle2D b = new RoundRectangle2D.Double(6.0, 1.5, 3.5, 13, 1.2, 1.2);
@@ -253,7 +253,7 @@ public class IconGen {
         line(g, 7.0, 4.5, 8.5, 4.5);
     }
 
-    /** Archiv (JAR): Kiste mit Reissverschluss. */
+    /** Archive (JAR): box with a zipper. */
     static void jar(Graphics2D g) {
         fillDraw(g, new RoundRectangle2D.Double(1.5, 1.5, 13, 13, 3.5, 3.5), FILL, STROKE);
         g.setColor(ORANGE);
@@ -264,7 +264,7 @@ public class IconGen {
         g.fill(new RoundRectangle2D.Double(6.5, 10, 3.5, 3, 1, 1));
     }
 
-    // ------------------------------------------------------------ Kreise mit Buchstabe
+    // ------------------------------------------------------------ Circles with letter
 
     static void circleLetter(Graphics2D g, Color stroke, Color fill, char letter) {
         fillDraw(g, new Ellipse2D.Double(0.5, 0.5, 15, 15), fill, stroke);
@@ -292,9 +292,9 @@ public class IconGen {
         g.setStroke(thin());
     }
 
-    // ------------------------------------------------------------ Dateien
+    // ------------------------------------------------------------ Files
 
-    /** Blatt mit Eselsohr, 12 x 15. */
+    /** Page with dog-ear, 12 x 15. */
     static void page(Graphics2D g) {
         Path2D p = new Path2D.Double();
         p.moveTo(2.5, 2.0);
@@ -321,7 +321,7 @@ public class IconGen {
         g.setStroke(thin());
     }
 
-    /** &lt;&gt; bzw. &lt;/&gt; */
+    /** &lt;&gt; or &lt;/&gt; */
     static void chevrons(Graphics2D g, Color c, boolean slash) {
         g.setColor(c);
         g.setStroke(bold());
@@ -388,7 +388,7 @@ public class IconGen {
         g.setStroke(thin());
     }
 
-    /** Farbiges Quadrat ueber das ganze Feld mit "JS" bzw. "TS". */
+    /** Colored square over the whole area with "JS" or "TS". */
     static void letterSquare(Graphics2D g, Color c, Color ink, char first) {
         g.setColor(c);
         g.fill(new RoundRectangle2D.Double(1, 1, 14, 14, 4, 4));
@@ -463,7 +463,7 @@ public class IconGen {
         line(g, 8.5, top - 1.5, 8.5, top + 4.5);
     }
 
-    /** Datenbank-Zylinder (CDS, SQL). */
+    /** Database cylinder (CDS, SQL). */
     static void cylinder(Graphics2D g, Color stroke, Color fill, double x, double y, double w, double h) {
         double e = w * 0.35;
         Path2D body = new Path2D.Double();

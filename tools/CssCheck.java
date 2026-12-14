@@ -1,7 +1,7 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
@@ -14,14 +14,14 @@ import org.eclipse.e4.ui.css.core.impl.dom.CSSStyleSheetImpl;
 import org.eclipse.e4.ui.css.core.impl.parser.CssParser;
 
 /**
- * Prueft eine CSS-Datei mit genau dem CSS-Parser der installierten Eclipse.
- * Wird von build.sh aufgerufen, damit ein Syntaxfehler nie wieder Eclipse
- * am Starten hindert.
+ * Checks a CSS file with exactly the CSS parser of the installed Eclipse.
+ * Called by build.sh so that a syntax error never again prevents Eclipse
+ * from starting.
  */
 public class CssCheck {
     public static void main(String[] args) throws Exception {
         String css = Files.readString(Path.of(args[0]));
         CSSStyleSheetImpl sheet = CssParser.parseStyleSheet(css);
-        System.out.println("CSS-Pruefung OK: " + sheet.getRules().size() + " Regeln in " + args[0]);
+        System.out.println("CSS check OK: " + sheet.getRules().size() + " rules in " + args[0]);
     }
 }

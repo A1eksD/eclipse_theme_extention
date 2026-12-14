@@ -1,7 +1,7 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
@@ -50,25 +50,24 @@ import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PlatformUI;
 
 /**
- * Akzentfarbe wie die Projektfarbe in IntelliJ.
+ * Accent color like the project color in IntelliJ.
  *
- * Beim Start wird eine zufaellige Farbe gewaehlt. Sie liegt voll auf der
- * oberen Leiste ueber der linken Seitenleiste, laeuft nach rechts in die
- * normale Leistenfarbe aus und fliesst in der linken Seitenleiste von oben
- * nach unten weich in den Sidebar-Ton.
+ * A random color is picked at startup. It sits at full strength on the top
+ * bar above the left sidebar, fades out to the right into the normal bar
+ * color, and in the left sidebar blends smoothly from top to bottom into the
+ * sidebar tone.
  *
- * Technik: Jedes Steuerelement in diesen Bereichen bekommt als
- * Hintergrundbild genau seinen Ausschnitt aus EINEM Verlauf, der in
- * Fensterkoordinaten berechnet wird. Dadurch gibt es keine Kanten zwischen
- * Leiste, Tab-Zeile und Baum. ToolBars und ToolItems werden durchsichtig
- * gemacht, damit der Verlauf dahinter durchscheint. Die Tab-Zeile der
- * Seitenleiste zeichnet Eclipse selbst; sie bekommt die Farbe ueber eine zur
- * Laufzeit erzeugte CSS-Regel.
+ * Technique: every control in these areas gets, as its background image,
+ * exactly its own slice of ONE gradient computed in window coordinates. This
+ * avoids edges between bar, tab row and tree. ToolBars and ToolItems are made
+ * transparent so the gradient behind them shows through. Eclipse draws the
+ * sidebar's tab row itself; it gets its color via a CSS rule generated at
+ * runtime.
  *
- * Die Eigenheiten von macOS (wann ein Hintergrundbild gezeichnet wird) sind
- * ausprobiert und an den jeweiligen Stellen kommentiert.
+ * The macOS quirks (when a background image gets drawn) were tested and are
+ * commented where they apply.
  *
- * Abschalten: Eclipse mit -Dde.devprojekte.eclipsestyle.glow=false starten.
+ * To disable: start Eclipse with -Dde.devprojekte.eclipsestyle.glow=false.
  */
 public final class AccentGlow implements IStartup {
 
@@ -79,7 +78,7 @@ public final class AccentGlow implements IStartup {
             if (!Painter.isDarkTheme()) {
                 return;
             }
-            // Zuerst: wendet das CSS neu an, das muss vor dem Verlauf passieren.
+            // First: re-applies the CSS, which must happen before the gradient.
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.font"))) {
                 NotoSans.install(display);
             }
@@ -98,54 +97,54 @@ public final class AccentGlow implements IStartup {
         });
     }
 
-    /** Laeuft vollstaendig im UI-Thread. */
+    /** Runs entirely on the UI thread. */
     static final class Painter {
         private static final String CSS_ID_KEY = "org.eclipse.e4.ui.css.id";
         private static final String CSS_CLASS_KEY = "org.eclipse.e4.ui.css.CssClassName";
         private static final String CSS_ENGINE_KEY = "org.eclipse.e4.ui.css.core.engine";
         private static final String MAIN_TOOLBAR_ID = "org-eclipse-ui-main-toolbar";
-        /** Layout der Behaelter, deren Flaeche zwischen den Bereichen sichtbar ist. */
+        /** Layout of the containers whose surface is visible between the areas. */
         private static final String SASH_LAYOUT = "org.eclipse.e4.ui.workbench.renderers.swt.SashLayout";
-        /** Untere Leiste (Statuszeile) und rechte Randleiste: dort liegt die zweite Farbe. */
+        /** Bottom bar (status line) and right trim bar: this is where the second color goes. */
         private static final String STATUS_TRIM_ID = "org-eclipse-ui-trim-status";
         private static final String RIGHT_TRIM_ID = "org-eclipse-ui-trim-vertical2";
         private static final String EDITOR_AREA_ID = "org-eclipse-ui-editorss";
 
-        /** Ausgangsfarben aus css/darker-ui.css: obere Leiste und Seitenleiste. */
+        /** Base colors from css/darker-ui.css: top bar and sidebar. */
         private static final RGB BAR_BASE = new RGB(0x1A, 0x1A, 0x1A);
         private static final RGB SIDEBAR_BASE = new RGB(0x26, 0x28, 0x26);
 
         private final Display display;
         private final RGB tint;
         private final RGB tintHot;
-        /** Etwas hellere Akzentfarbe fuer die Seitenleiste, damit sie sich als Karte abhebt. */
+        /** Slightly lighter accent color for the sidebar so it stands out as a card. */
         private final RGB cardTint;
-        /** Zweite Farbe fuer die Ecke unten rechts, passend zur ersten. */
+        /** Second color for the bottom-right corner, matching the first. */
         private final RGB tint2;
         private final Set<String> styledStackIds = new HashSet<>();
-        /** Selbst gezeichnete Flaechen und ihr Verlaufsbild (siehe paintArea). */
+        /** Self-painted areas and their gradient image (see paintArea). */
         private final Map<Control, Area> areas = new IdentityHashMap<>();
-        /** Steuerelemente mit durchsichtigem Hintergrund (siehe glassChildren). */
+        /** Controls with a transparent background (see glassChildren). */
         private final Set<Control> glassed = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         private Image glass;
         private final Set<Control> tinted = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         private final Runnable refresh = this::refresh;
         private boolean refreshing;
 
-        /** Verlauf je Fenster, fuer die runden Ecken (RoundedPanels). */
+        /** Gradient per window, for the rounded corners (RoundedPanels). */
         private record Colors(List<Field> top, List<Field> both, List<CTabFolder> sidebar, String key) {
         }
 
         private final Map<Shell, Colors> colors = new java.util.WeakHashMap<>();
 
-        /** Verlaufsbild einer Flaeche, ab Zeile fromY; key verhindert doppeltes Rechnen. */
+        /** Gradient image of an area, starting at row fromY; key avoids recomputing. */
         private record Area(Image image, String key, int fromY) {
         }
 
         /**
-         * Der Verlauf in Fensterkoordinaten: Staerke 1 = volle Akzentfarbe.
-         * dir = 1: voll oben links, laeuft nach rechts und unten aus.
-         * dir = -1: gespiegelt, voll unten rechts, laeuft nach links und oben aus.
+         * The gradient in window coordinates: strength 1 = full accent color.
+         * dir = 1: full at top left, fades out to the right and downward.
+         * dir = -1: mirrored, full at bottom right, fades out to the left and upward.
          */
         private record Field(int fullX, int fadeWidth, int fullY, int fadeHeight, int dir, RGB tint) {
             double fx(double x) {
@@ -156,7 +155,7 @@ public final class AccentGlow implements IStartup {
                 return ease(dir * (y - fullY) / fadeHeight);
             }
 
-            /** 1 vor dem Start, dann weich (Kosinus) auf 0. */
+            /** 1 before the start, then smoothly (cosine) down to 0. */
             private static double ease(double s) {
                 if (s <= 0) {
                     return 1;
@@ -170,15 +169,15 @@ public final class AccentGlow implements IStartup {
 
         Painter(Display display) {
             this.display = display;
-            // Zufaelliger Farbton, Saettigung und Helligkeit fest, damit jede Farbe
-            // auf dem dunklen Theme ruhig wirkt und Text gut lesbar bleibt.
+            // Random hue, fixed saturation and brightness, so every color looks
+            // calm on the dark theme and text stays readable.
             float hue = new Random().nextFloat() * 360f;
             this.tint = new RGB(hue, 0.50f, 0.36f);
             this.cardTint = new RGB(hue, 0.46f, 0.41f);
             this.tintHot = new RGB(hue, 0.42f, 0.48f);
-            // Zweite Farbe wie bei den Slack-Themes: nicht dieselbe, sondern ein
-            // Nachbarton (45 Grad weiter auf dem Farbkreis), etwas kraeftiger.
-            // So passen beide zusammen: Lila -> Pink, Blau -> Violett, Gruen -> Tuerkis.
+            // Second color as in the Slack themes: not the same one but a
+            // neighboring hue (45 degrees further on the color wheel), a bit stronger.
+            // That way both match: purple -> pink, blue -> violet, green -> turquoise.
             this.tint2 = new RGB((hue + 45f) % 360f, 0.55f, 0.38f);
         }
 
@@ -194,7 +193,7 @@ public final class AccentGlow implements IStartup {
             display.addFilter(SWT.Resize, schedule);
             display.addFilter(SWT.Show, schedule);
             display.addFilter(SWT.Move, schedule);
-            // CSS faerbt bei Fokuswechseln neu ein; danach den Verlauf erneuern.
+            // CSS recolors on focus changes; refresh the gradient afterwards.
             display.addFilter(SWT.FocusIn, schedule);
             RoundedPanels.backdrop = new RoundedPanels.Backdrop() {
                 @Override
@@ -241,12 +240,12 @@ public final class AccentGlow implements IStartup {
                     if (control.isDisposed()) {
                         it.remove();
                     } else if (!wanted.contains(control)) {
-                        it.remove(); // vor restyle: sonst greift der Paint-Waechter
+                        it.remove(); // before restyle: otherwise the paint guard kicks in
                         OwnBackground.nativeClear(control, false);
                         restyle(control);
                     }
                 }
-                // Steuerelemente, die nicht mehr im Bereich liegen, zuruecksetzen.
+                // Reset controls that are no longer inside the area.
                 for (var it = glassed.iterator(); it.hasNext();) {
                     Control control = it.next();
                     if (control.isDisposed()) {
@@ -294,7 +293,7 @@ public final class AccentGlow implements IStartup {
                     ? toShell(shell, editorArea[0]).x
                     : area.width * 2 / 5;
 
-            // Linke Seitenleiste: die View-Stapel ganz links, links vom Editor.
+            // Left sidebar: the view stacks at the far left, left of the editor.
             int minX = Integer.MAX_VALUE;
             for (CTabFolder stack : viewStacks) {
                 minX = Math.min(minX, toShell(shell, stack).x);
@@ -323,13 +322,14 @@ public final class AccentGlow implements IStartup {
 
             Field field = new Field(sidebarRight, Math.max(220, area.width * 35 / 100), headerBottom,
                     Math.max(260, (area.height - headerBottom) * 55 / 100), 1, tint);
-            // Ecke unten rechts: voll am rechten Rand und auf der Statuszeile, nach links
-            // ueber gut ein Drittel der Breite und nach oben ueber gut ein Drittel der Hoehe weich aus.
+            // Bottom-right corner: full at the right edge and on the status line, fading out
+            // smoothly to the left over just over a third of the width and upward over
+            // just over a third of the height.
             Field corner = new Field(area.width - Math.max(60, area.width / 12), Math.max(240, area.width * 32 / 100),
                     area.height - Math.max(60, area.height / 8), Math.max(220, area.height * 38 / 100), -1, tint2);
             List<Field> top = List.of(field);
-            // Seitenleiste: derselbe Verlauf, nur etwas heller, damit ihre runden Ecken
-            // auch oben vor der Leiste zu sehen sind.
+            // Sidebar: the same gradient, just a bit lighter, so its rounded corners
+            // are also visible at the top against the bar.
             List<Field> card = List.of(new Field(field.fullX(), field.fadeWidth(), field.fullY(), field.fadeHeight(), 1,
                     cardTint));
             List<Field> bottom = List.of(corner);
@@ -343,18 +343,18 @@ public final class AccentGlow implements IStartup {
                 paintArea(shell, bar, top, BAR_BASE, 0, wanted);
                 glassChildren(shell, bar, top, wanted);
             }
-            // Flaechen zwischen den abgerundeten Bereichen (RoundedPanels): beide Farben,
-            // damit der Verlauf von der Leiste ohne dunkle Fuge in die Seitenleiste laeuft.
+            // Areas between the rounded panels (RoundedPanels): both colors,
+            // so the gradient runs from the bar into the sidebar without a dark seam.
             for (Composite gap : gaps) {
                 paintArea(shell, gap, both, BAR_BASE, 0, wanted);
             }
             for (CTabFolder stack : left) {
                 styleStackHeader(stack);
-                // Die Tab-Zeile zeichnet Eclipse (Farbe per CSS), darunter das Plugin.
+                // Eclipse draws the tab row (color via CSS), the plugin draws below it.
                 paintArea(shell, stack, card, SIDEBAR_BASE, stack.getTabHeight(), wanted);
                 glassChildren(shell, stack, card, wanted);
             }
-            // Die runden Ecken der Karten zeigen dieselben Farben wie die Flaeche dahinter.
+            // The cards' rounded corners show the same colors as the area behind them.
             String colorKey = both + "|" + left;
             Colors previous = colors.get(shell);
             if (previous == null || !previous.key().equals(colorKey)) {
@@ -363,7 +363,7 @@ public final class AccentGlow implements IStartup {
             }
         }
 
-        /** Sucht obere Leiste, View-Stapel und Editorbereich. */
+        /** Finds the top bar, view stacks and editor area. */
         private void collect(Composite parent, List<Control> topBars, List<Control> bottomBars,
                 List<CTabFolder> viewStacks, List<Composite> gaps, Control[] editorArea) {
             for (Control child : parent.getChildren()) {
@@ -381,7 +381,7 @@ public final class AccentGlow implements IStartup {
                 }
                 if (EDITOR_AREA_ID.equals(id)) {
                     editorArea[0] = child;
-                    continue; // Editor-Stapel nicht als Seitenleiste werten
+                    continue; // do not count editor stacks as sidebar
                 }
                 if (child instanceof CTabFolder folder && cssClass(child).contains("MPartStack")
                         && !cssClass(child).contains("EditorStack")) {
@@ -401,14 +401,15 @@ public final class AccentGlow implements IStartup {
         private static final String AREA_PAINT_KEY = "de.devprojekte.eclipsestyle.areaPaint";
 
         /**
-         * Malt den Verlauf direkt in das Paint-Ereignis einer Flaeche (Leiste, Abstand,
-         * Seitenleiste), ab Zeile fromY. Alles darin wird durchsichtig (glassChildren).
+         * Paints the gradient directly in the paint event of an area (bar, gap,
+         * sidebar), starting at row fromY. Everything inside becomes transparent
+         * (glassChildren).
          *
-         * Warum nicht einfach ein Hintergrundbild: macOS richtet ein Hintergrundbild
-         * an der naechsten Flaeche mit eigener Core-Animation-Ebene aus, und welche das
-         * ist, entscheidet macOS selbst (gemessen: mal das Fenster, mal der Tab-Stapel).
-         * Dann erschien der Verlauf je nach Fenster verschoben oder umgekehrt. Selbst
-         * gezeichnet liegt er immer genau richtig.
+         * Why not just a background image: macOS aligns a background image to the
+         * nearest surface with its own Core Animation layer, and macOS decides which
+         * one that is (measured: sometimes the window, sometimes the tab stack). The
+         * gradient then appeared shifted or flipped depending on the window. Painted
+         * by hand, it is always exactly in place.
          */
         private void paintArea(Shell shell, Control control, List<Field> fields, RGB base, int fromY,
                 Set<Control> wanted) {
@@ -433,7 +434,7 @@ public final class AccentGlow implements IStartup {
             }
             boolean card = control instanceof CTabFolder && RoundedPanels.isCard(control);
             if (!card && control.getData(AREA_PAINT_KEY) == null) {
-                // Runde Karten rufen paintArea selbst vor ihren Ecken auf (siehe install).
+                // Rounded cards call paintArea themselves before their corners (see install).
                 control.setData(AREA_PAINT_KEY, Boolean.TRUE);
                 control.addListener(SWT.Paint, e -> drawArea(control, e.gc));
             }
@@ -448,10 +449,10 @@ public final class AccentGlow implements IStartup {
         }
 
         /**
-         * Alles in einer selbst gezeichneten Flaeche wird durchsichtig, damit der
-         * Verlauf dahinter durchscheint: Behaelter und Beschriftungen bekommen ein
-         * leeres (durchsichtiges) Hintergrundbild statt ihrer CSS-Farbe, Baeume,
-         * Tabellen und Toolbars zeichnen gar keinen Hintergrund.
+         * Everything inside a self-painted area becomes transparent so the gradient
+         * behind it shows through: containers and labels get an empty (transparent)
+         * background image instead of their CSS color; trees, tables and toolbars
+         * draw no background at all.
          */
         private void glassChildren(Shell shell, Control parent, List<Field> fields, Set<Control> wanted) {
             if (!(parent instanceof Composite composite)) {
@@ -471,7 +472,7 @@ public final class AccentGlow implements IStartup {
                 wanted.add(child);
                 glassed.add(child);
                 if (child.getBackgroundImage() != glass()) {
-                    // macOS (ausprobiert): Behaelter zeichnen ihr Hintergrundbild nur mit eigener Farbe.
+                    // macOS (tested): containers only draw their background image if they have their own color.
                     if (!OwnBackground.hasOwnBackground(child)) {
                         child.setBackground(new org.eclipse.swt.graphics.Color(BAR_BASE));
                     }
@@ -486,10 +487,10 @@ public final class AccentGlow implements IStartup {
         }
 
         /**
-         * CLabel (z. B. "Writable", "1 : 1 : 0" in der Statuszeile) fuellt vor seinem
-         * Hintergrundbild immer die Hintergrundfarbe; durchsichtig geht dort nicht. Er
-         * bekommt deshalb seinen Ausschnitt des Verlaufs, den er mit GC zeichnet (exakt).
-         * CSS loescht dieses Bild bei jedem neuen Text: dann sofort wieder setzen.
+         * CLabel (e.g. "Writable", "1 : 1 : 0" in the status line) always fills the
+         * background color before its background image; transparency does not work
+         * there. So it gets its slice of the gradient, which it draws with GC (exact).
+         * CSS clears this image on every new text: then set it again right away.
          */
         private void labelGradient(Shell shell, CLabel label, List<Field> fields, Set<Control> wanted) {
             Point size = label.getSize();
@@ -530,7 +531,7 @@ public final class AccentGlow implements IStartup {
             }
         }
 
-        /** Ein durchsichtiges Bild: als Hintergrund gezeichnet, zeichnet es nichts. */
+        /** A transparent image: drawn as a background, it draws nothing. */
         private Image glass() {
             if (glass == null || glass.isDisposed()) {
                 glass = new Image(display, (int zoom) -> {
@@ -547,7 +548,7 @@ public final class AccentGlow implements IStartup {
                     || c instanceof DateTime || c instanceof StyledText;
         }
 
-        /** Bild des Verlaufs fuer die Flaeche ab (sx, sy) im Fenster, Groesse in Punkten. */
+        /** Gradient image for the area starting at (sx, sy) in the window, size in points. */
         private Image gradientImage(int sx, int sy, int width, int height, RGB base, List<Field> fields) {
             return new Image(display, (int zoom) -> {
                 double scale = zoom / 100.0;
@@ -569,7 +570,7 @@ public final class AccentGlow implements IStartup {
                         fy[i] = fields.get(i).fy(wy);
                     }
                     for (int x = 0; x < w; x++) {
-                        // Grundfarbe, dann jede Akzentfarbe mit ihrer Staerke darueber.
+                        // Base color, then each accent color on top with its strength.
                         double r = base.red;
                         double g = base.green;
                         double b = base.blue;
@@ -582,7 +583,7 @@ public final class AccentGlow implements IStartup {
                                 b += (t.blue - b) * k;
                             }
                         }
-                        // Kleines Rauschen gegen sichtbare Stufen im dunklen Verlauf.
+                        // Slight noise against visible banding in the dark gradient.
                         double n = (((x * 7 + y * 13) & 15) / 16.0) - 0.5;
                         row[x] = (clamp(r + n) << 16) | (clamp(g + n) << 8) | clamp(b + n);
                     }
@@ -592,7 +593,7 @@ public final class AccentGlow implements IStartup {
             });
         }
 
-        /** Farbe des Verlaufs an einem Fensterpunkt (ohne Rauschen), fuer die runden Ecken. */
+        /** Gradient color at a window point (without noise), for the rounded corners. */
         private static RGB colorAt(RGB base, List<Field> fields, double x, double y) {
             double r = base.red;
             double g = base.green;
@@ -635,7 +636,7 @@ public final class AccentGlow implements IStartup {
             }
         }
 
-        /** Die CSS-Engine faerbt auch einzelne ToolItems; auf macOS ergibt das dunkle Kaestchen. */
+        /** The CSS engine also colors individual ToolItems; on macOS that produces dark boxes. */
         private static boolean clearItems(Control control) {
             boolean changed = false;
             if (control instanceof ToolBar bar) {
@@ -665,9 +666,9 @@ public final class AccentGlow implements IStartup {
         }
 
         /**
-         * Die Tab-Zeile zeichnet Eclipse selbst und setzt ihre Farben bei jedem
-         * Fokuswechsel neu aus CSS. Deshalb kommt die Akzentfarbe hier als CSS-Regel
-         * fuer genau diesen Stapel in die CSS-Engine (ID schlaegt jede Klassenregel).
+         * Eclipse draws the tab row itself and resets its colors from CSS on every
+         * focus change. So the accent color goes into the CSS engine here as a CSS rule
+         * for exactly this stack (an ID beats any class rule).
          */
         private void styleStackHeader(CTabFolder stack) {
             String id = cssId(stack);
@@ -695,12 +696,12 @@ public final class AccentGlow implements IStartup {
                 apply.invoke(engine, stack, Boolean.FALSE);
                 styledStackIds.add(id);
             } catch (ReflectiveOperationException | RuntimeException e) {
-                Platform.getLog(AccentGlow.class).warn("Akzentfarbe fuer Tab-Zeile nicht gesetzt: " + e);
-                styledStackIds.add(id); // nicht bei jedem Refresh erneut versuchen
+                Platform.getLog(AccentGlow.class).warn("Accent color for tab row not set: " + e);
+                styledStackIds.add(id); // do not retry on every refresh
             }
         }
 
-        /** Laesst die CSS-Engine dem Element seine normalen Farben zurueckgeben. */
+        /** Lets the CSS engine give the control back its normal colors. */
         private void restyle(Control control) {
             Object engine = display.getData(CSS_ENGINE_KEY);
             if (engine == null) {
@@ -710,7 +711,7 @@ public final class AccentGlow implements IStartup {
                 engine.getClass().getMethod("applyStyles", Object.class, boolean.class)
                         .invoke(engine, control, Boolean.FALSE);
             } catch (ReflectiveOperationException | RuntimeException e) {
-                // dann bleibt die Systemfarbe bis zum naechsten Neuzeichnen durch CSS
+                // then the system color stays until CSS repaints next time
             }
         }
 
@@ -735,9 +736,9 @@ public final class AccentGlow implements IStartup {
         }
     }
 
-    /** Kleine Reflection-Helfer fuer Dinge, die SWT nicht oeffentlich anbietet. */
+    /** Small reflection helpers for things SWT does not expose publicly. */
     static final class OwnBackground {
-        /** true, wenn dem Element eine eigene Hintergrundfarbe gesetzt wurde (z. B. per CSS). */
+        /** true if the control has its own background color set (e.g. via CSS). */
         static boolean hasOwnBackground(Object control) {
             try {
                 Object value = field(control, "background");
@@ -748,8 +749,8 @@ public final class AccentGlow implements IStartup {
         }
 
         /**
-         * Baum/Tabelle auf macOS durchsichtig machen (true) oder wieder selbst zeichnen
-         * lassen (false). Ueber Reflection, damit das Plugin auf allen Systemen laedt.
+         * Makes a tree/table transparent on macOS (true) or lets it draw its own
+         * background again (false). Uses reflection so the plugin loads on all platforms.
          */
         static void nativeClear(Control control, boolean clear) {
             if (!"cocoa".equals(SWT.getPlatform()) || !(control instanceof Tree || control instanceof Table)) {
@@ -769,7 +770,7 @@ public final class AccentGlow implements IStartup {
                 }
                 control.redraw();
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                // dann bleibt der Baum einfarbig
+                // then the tree stays a solid color
             }
         }
 
@@ -780,7 +781,7 @@ public final class AccentGlow implements IStartup {
                     f.setAccessible(true);
                     return f.get(target);
                 } catch (NoSuchFieldException e) {
-                    // weiter in der Oberklasse suchen
+                    // keep searching in the superclass
                 }
             }
             return null;

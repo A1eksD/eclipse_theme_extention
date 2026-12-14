@@ -1,7 +1,7 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
@@ -34,31 +34,31 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 /**
- * Buttons, Checkboxen, Radios, Auswahllisten und Eingabefelder im Stil von
- * IntelliJ Material Darker: flach, abgerundet, dunkel, Fokus und Auswahl in
- * der Akzentfarbe statt im blauen macOS-Look.
+ * Buttons, checkboxes, radio buttons, dropdowns and input fields in the style
+ * of IntelliJ Material Darker: flat, rounded, dark, with focus and selection in
+ * the accent color instead of the blue macOS look.
  *
- * Diese Elemente zeichnet macOS selbst; per CSS lassen sie sich nicht oder
- * nur kaputt einfaerben (ausprobiert: Push-Buttons schrumpfen, Combos
- * ignorieren die Farbe, Checkboxen bleiben systemblau). Deshalb wird hier
- * nach dem nativen Zeichnen darueber gemalt. Das ist sicher, weil SWT auf
- * macOS das Paint-Ereignis erst nach dem nativen Zeichnen schickt. Bedienung,
- * Tastatur und Barrierefreiheit bleiben die der nativen Elemente.
+ * macOS draws these controls itself; CSS either cannot recolor them or only
+ * breaks them (tested: push buttons shrink, combos ignore the color,
+ * checkboxes stay system blue). So this class paints over them after the
+ * native drawing. That is safe because on macOS SWT sends the paint event only
+ * after the native drawing. Interaction, keyboard handling and accessibility
+ * remain those of the native controls.
  *
- * Gemalt wird nur auf dunklem Untergrund. Helle Dialoge (z. B. mit dem
- * hellen Theme) bleiben unberuehrt.
+ * Painting only happens on a dark background. Light dialogs (e.g. with the
+ * light theme) are left untouched.
  */
 final class MaterialControls {
     private static final String STATE_KEY = "de.devprojekte.eclipsestyle.material";
 
-    /** Hoehe der Buttons in Punkten, wie bei IntelliJ Material (macOS: ca. 21). */
+    /** Button height in points, as in IntelliJ Material (macOS: approx. 21). */
     private static final int BUTTON_HEIGHT = 30;
-    /** Hover: erst wird die Schrift hell, nach dieser Pause blendet die Flaeche ueber. */
+    /** Hover: the text turns bright first; after this delay the background fades over. */
     private static final int HOVER_DELAY_MS = 70;
     private static final int HOVER_FADE_MS = 160;
     private static final int FRAME_MS = 16;
 
-    /** Farben wie IntelliJ Material Darker (aus Bildschirmfotos gemessen). */
+    /** Colors as in IntelliJ Material Darker (measured from screenshots). */
     private static final RGB BUTTON = new RGB(0x2A, 0x2A, 0x2A);
     private static final RGB BUTTON_DEFAULT = new RGB(0x32, 0x32, 0x32);
     private static final RGB BUTTON_HOVER = new RGB(0x3A, 0x3A, 0x3A);
@@ -73,17 +73,17 @@ final class MaterialControls {
     private final Color textDisabled;
     private final Color outline;
     private final Color border;
-    /** Fette Variante je Schrift fuer die Button-Beschriftung. */
+    /** Bold variant per font for the button labels. */
     private final Map<FontData, Font> boldFonts = new HashMap<>();
     private final Display display;
 
-    /** Zustand pro Element, den macOS nicht verraet. */
+    /** Per-control state that macOS does not expose. */
     private static final class State {
         boolean hover;
         boolean pressed;
-        /** 0 = normal, 1 = Hover-Flaeche ganz eingeblendet. */
+        /** 0 = normal, 1 = hover background fully faded in. */
         double fade;
-        /** Zaehlt hoch, damit alte Animationsschritte nach Richtungswechsel verfallen. */
+        /** Counts up so that stale animation steps expire after a change of direction. */
         int animation;
     }
 
@@ -99,18 +99,18 @@ final class MaterialControls {
         border = new Color(display, 0x3F, 0x3F, 0x3F);
     }
 
-    /** Im UI-Thread aufrufen. */
+    /** Call on the UI thread. */
     static void install(Display display) {
         if (!"cocoa".equals(SWT.getPlatform())) {
-            // Nur auf macOS ausprobiert. Unter Windows/Linux zeichnen die Elemente anders.
+            // Only tested on macOS. On Windows/Linux the controls are drawn differently.
             return;
         }
         MaterialControls controls = new MaterialControls(display);
-        // Jedes Element wird beim ersten Zeichnen eingerichtet. So werden auch Dialoge
-        // und Wizard-Seiten erfasst, die erst spaeter entstehen.
+        // Each control is set up when it is first painted. This also covers dialogs
+        // and wizard pages that are created later.
         display.addFilter(SWT.Paint, controls::firstPaint);
-        // Bevor ein Dialog sichtbar wird: Buttons auf IntelliJ-Hoehe bringen und den
-        // Dialog so weit vergroessern, dass dadurch nichts gequetscht wird.
+        // Before a dialog becomes visible: bring buttons to IntelliJ height and enlarge
+        // the dialog just enough that nothing gets squeezed as a result.
         display.addFilter(SWT.Show, e -> {
             if (e.widget instanceof Shell shell) {
                 controls.raiseButtons(shell);
@@ -145,7 +145,7 @@ final class MaterialControls {
         }
     }
 
-    /** Push-Buttons mit Text auf IntelliJ-Hoehe bringen (nur bei GridLayout). */
+    /** Bring push buttons with text to IntelliJ height (GridLayout only). */
     private static boolean raise(Button b) {
         if ((b.getStyle() & (SWT.PUSH | SWT.TOGGLE)) == 0 || b.getText().isEmpty()
                 || !(b.getLayoutData() instanceof GridData data) || !isDark(b.getParent().getBackground())) {
@@ -167,7 +167,7 @@ final class MaterialControls {
             return;
         }
         if (!isDark(control.getParent().getBackground())) {
-            control.setData(STATE_KEY, Boolean.FALSE); // hell: nie anfassen, nur merken
+            control.setData(STATE_KEY, Boolean.FALSE); // light: never touch, just remember
             return;
         }
         State state = new State();
@@ -177,7 +177,7 @@ final class MaterialControls {
         control.addListener(SWT.FocusIn, repaint);
         control.addListener(SWT.FocusOut, repaint);
         if (kind == Kind.PUSH && raise((Button) control)) {
-            // Erst spaeter entstandene Buttons (z. B. auf der naechsten Wizard-Seite)
+            // Buttons created later (e.g. on the next wizard page)
             control.getDisplay().asyncExec(() -> {
                 if (!control.isDisposed()) {
                     control.requestLayout();
@@ -190,7 +190,7 @@ final class MaterialControls {
         if (kind == Kind.PUSH || kind == Kind.COMBO) {
             control.addListener(SWT.MouseEnter, e -> {
                 state.hover = true;
-                control.redraw(); // Schrift sofort hell
+                control.redraw(); // text turns bright immediately
                 if (kind == Kind.PUSH) {
                     animate(control, state, 1, HOVER_DELAY_MS);
                 }
@@ -227,10 +227,10 @@ final class MaterialControls {
                 case TEXT -> paintText((Text) control, e.gc);
             }
         });
-        control.redraw(); // das laufende Zeichnen kam noch ohne uns
+        control.redraw(); // the current paint happened without us
     }
 
-    /** Hover-Flaeche weich ein- bzw. ausblenden. */
+    /** Smoothly fade the hover background in or out. */
     private static void animate(Control control, State state, double target, int delay) {
         int run = ++state.animation;
         double step = (double) FRAME_MS / HOVER_FADE_MS;
@@ -258,8 +258,8 @@ final class MaterialControls {
             if ((style & (SWT.PUSH | SWT.TOGGLE)) != 0) {
                 return Kind.PUSH;
             }
-            // Mehrzeilige (umbrechende) Checkboxen bleiben nativ: Umbruch zeichnet SWT hier nicht.
-            // Ebenso Checkboxen mit Bild (z. B. der Hilfe-Knopf): das Bild wuerde sonst verschwinden.
+            // Multi-line (wrapping) checkboxes stay native: SWT does not draw the wrapping here.
+            // Likewise checkboxes with an image (e.g. the help button): the image would otherwise disappear.
             if ((style & (SWT.CHECK | SWT.RADIO)) != 0 && (style & SWT.WRAP) == 0
                     && ((Button) control).getImage() == null) {
                 return Kind.CHECK;
@@ -276,13 +276,13 @@ final class MaterialControls {
         return null;
     }
 
-    // ---------------------------------------------------------------- Zeichnen
+    // ---------------------------------------------------------------- Painting
 
     /**
-     * Flacher Button wie IntelliJ Material: Flaeche fast so hoch wie das Element,
-     * Beschriftung fett in Grossbuchstaben, grau; beim Hover sofort weiss, die
-     * Flaeche blendet kurz danach heller. Der Standard-Button ist heller mit
-     * weisser Schrift.
+     * Flat button as in IntelliJ Material: background almost as tall as the
+     * control, label bold, uppercase and gray; on hover the label turns white
+     * immediately and the background brightens shortly after. The default button
+     * is brighter, with white text.
      */
     private void paintPush(Button b, State state, GC gc) {
         Point size = b.getSize();
@@ -296,7 +296,7 @@ final class MaterialControls {
         RGB base = isDefault ? BUTTON_DEFAULT : BUTTON;
         Color fill = state.pressed || toggled ? buttonPressed
                 : new Color(mix(base, BUTTON_HOVER, enabled ? state.fade : 0));
-        // Unten 1 pt dunkler Schatten wie im Vorbild; links/rechts 1 pt Luft.
+        // 1 pt dark shadow at the bottom as in the original; 1 pt spacing left/right.
         int h = size.y - 2;
         gc.setBackground(buttonShadow);
         gc.fillRoundRectangle(1, 1, size.x - 2, h + 1, 6, 6);
@@ -391,7 +391,7 @@ final class MaterialControls {
         }
     }
 
-    /** Auswahlliste wie ein Eingabefeld: duenner runder Rahmen, Pfeil rechts, Fokus orange. */
+    /** Dropdown styled like an input field: thin rounded frame, arrow on the right, orange focus. */
     private void paintCombo(Combo c, State state, GC gc) {
         Point size = c.getSize();
         gc.setAntialias(SWT.ON);
@@ -412,13 +412,13 @@ final class MaterialControls {
         gc.drawPolyline(new int[] { cx - 4, cy - 2, cx, cy + 2, cx + 4, cy - 2 });
     }
 
-    /** Eingabefeld wie IntelliJ: duenner runder Rahmen, im Fokus 2 pt in der Akzentfarbe. */
+    /** Input field as in IntelliJ: thin rounded frame, 2 pt in the accent color when focused. */
     private void paintText(Text t, GC gc) {
         Point size = t.getSize();
         gc.setAntialias(SWT.ON);
         matchBackground(t);
-        // Den nativen Kasten (liegt ca. 2 px innen) samt Ecken mit dem Hintergrund zudecken.
-        // Der native Rahmen bleibt aktiv, weil er den Innenabstand des Textes vorgibt.
+        // Cover the native box (about 2 px inside) including its corners with the background.
+        // The native border stays enabled because it defines the text's inner padding.
         int band = 3;
         gc.setBackground(t.getParent().getBackground());
         gc.fillRectangle(0, 0, size.x, band);
@@ -429,7 +429,7 @@ final class MaterialControls {
         frame(gc, size, 0, focus, false);
     }
 
-    /** Runder Rahmen um ein Feld; inset = Abstand oben/unten. */
+    /** Rounded frame around a field; inset = top/bottom spacing. */
     private void frame(GC gc, Point size, int inset, boolean focus, boolean hover) {
         int arc = 8;
         if (focus) {
@@ -443,7 +443,7 @@ final class MaterialControls {
         }
     }
 
-    /** Feld hat dieselbe Farbe wie sein Hintergrund (wie bei IntelliJ), nur der Rahmen hebt es ab. */
+    /** The field has the same color as its background (as in IntelliJ); only the frame sets it apart. */
     private static void matchBackground(Text t) {
         Color parent = t.getParent().getBackground();
         if (t.getEditable() && !parent.equals(t.getBackground())) {
@@ -451,9 +451,9 @@ final class MaterialControls {
         }
     }
 
-    // ---------------------------------------------------------------- Hilfen
+    // ---------------------------------------------------------------- Helpers
 
-    /** Den nativen Rahmen samt Schatten mit dem Hintergrund des Behaelters zudecken. */
+    /** Cover the native border and shadow with the parent's background. */
     private static void clear(Control control, GC gc, Point size) {
         gc.setBackground(control.getParent().getBackground());
         gc.fillRectangle(0, 0, size.x, size.y);
@@ -473,7 +473,7 @@ final class MaterialControls {
         return luminance < 0.35;
     }
 
-    /** Den blauen macOS-Fokusring abschalten; den Fokus zeigen wir selbst in der Akzentfarbe. */
+    /** Turn off the blue macOS focus ring; we show focus ourselves in the accent color. */
     private static void noFocusRing(Control control) {
         try {
             Object view = AccentGlow.OwnBackground.field(control, "view");
@@ -481,7 +481,7 @@ final class MaterialControls {
                 view.getClass().getMethod("setFocusRingType", long.class).invoke(view, 1L); // NSFocusRingTypeNone
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            // dann bleibt der Ring eben
+            // then the ring simply stays
         }
     }
 }

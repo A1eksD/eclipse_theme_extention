@@ -1,7 +1,7 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
@@ -41,39 +41,39 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
 /**
- * Ordner-, Paket- und Projekt-Icons im Stil von IntelliJ (dunkel, flach, Kontur).
+ * Folder, package and project icons in the IntelliJ style (dark, flat, outlined).
  *
- * Eclipse holt diese Icons aus vielen Plugins (JDT, IDE, SAP ADT) und baut
- * daraus oft eigene Bilder mit Markierungen (Fehler, Warnung, Git). Ein
- * zentrales Austauschen der Dateien gibt es nicht. Deshalb geht das Plugin so vor:
+ * Eclipse takes these icons from many plugins (JDT, IDE, SAP ADT) and often
+ * builds its own images from them with overlays (error, warning, Git). There is
+ * no central way to swap the files. So the plugin works like this:
  *
- * 1. Fuer jedes Bild, das in einem Baum oder einer Tabelle auftaucht, wird
- *    einmal geprueft, ob es eines der bekannten Ordner-Icons ist (Pixelvergleich
- *    mit dem Original aus dem jeweiligen Plugin, tolerant gegen Markierungen).
- * 2. Wenn ja, bekommt genau dieses Bildobjekt neue Pixel: unser Icon, und
- *    ueberall dort, wo das Original eine Markierung traegt, bleibt diese stehen.
+ * 1. Every image that shows up in a tree or table is checked once to see
+ *    whether it is one of the known folder icons (pixel comparison with the
+ *    original from the respective plugin, tolerant of overlays).
+ * 2. If so, that exact image object gets new pixels: our icon, and wherever
+ *    the original carries an overlay, the overlay is kept.
  *
- * Weil das Bildobjekt selbst geaendert wird (nicht der Baumeintrag), zeigen
- * alle Stellen, die es verwenden, sofort das neue Icon. Nichts wird
- * freigegeben, was Eclipse noch braucht.
+ * Because the image object itself is changed (not the tree item), every place
+ * that uses it shows the new icon immediately. Nothing that Eclipse still
+ * needs is disposed.
  */
 final class FolderIcons {
-    /** Ab diesem Anteil unveraenderter Pixel gilt ein Bild als das Original (mit Markierung). */
+    /** From this share of unchanged pixels on, an image counts as the original (with overlay). */
     private static final double MATCH = 0.5;
     private static final int TOLERANCE = 24;
-    /** Grosszuegiger beim Uebernehmen von Markierungen, damit keine Kantenreste bleiben. */
+    /** More generous when carrying over overlays, so no edge remnants are left. */
     private static final int KEEP_TOLERANCE = 48;
     private static final boolean DEBUG = Boolean.getBoolean("de.devprojekte.eclipsestyle.debug");
 
-    /** Original im Fremd-Plugin und unser Ersatz. */
+    /** Original in the third-party plugin and our replacement. */
     private record Base(String bundle, String path, String art) {
     }
 
-    /** Platzhalter-Ziel fuer das allgemeine Datei-Icon. */
+    /** Placeholder target for the generic file icon. */
     private static final String GENERIC = "*";
 
     private static final List<Base> BASES = List.of(
-            // Eclipse allgemein
+            // Eclipse general
             new Base("org.eclipse.ui", "icons/full/obj16/fldr_obj", "folder"),
             new Base("org.eclipse.ui.ide", "icons/full/obj16/prj_obj", "project"),
             new Base("org.eclipse.ui.ide", "icons/full/obj16/cprj_obj", "folder_closed_project"),
@@ -105,17 +105,17 @@ final class FolderIcons {
             new Base("com.sap.adt.bopf.businessobject.ui", "icons/obj/fldr_obj", "folder"),
             new Base("com.sap.adt.cds.servicebinding.ui", "icons/obj/fldr_obj", "folder"),
             new Base("com.sap.adt.objectgenerator.ui", "icons/obj/fldr_obj", "folder"),
-            // Dateien mit eindeutigem Icon (Markierungen bleiben erhalten)
+            // Files with a distinct icon (overlays are kept)
             new Base("org.eclipse.jdt.ui", "icons/full/obj16/jcu_obj", "java"),
             new Base("org.eclipse.jdt.ui", "icons/full/obj16/classf_obj", "classfile"),
-            // Allgemeines Datei-Icon: hier entscheidet die Dateiendung (siehe EXTENSIONS)
+            // Generic file icon: here the file extension decides (see EXTENSIONS)
             new Base("org.eclipse.ui", "icons/full/obj16/file_obj", GENERIC),
             new Base("org.eclipse.ui.editors", "icons/full/obj16/file_obj", GENERIC),
             new Base("org.eclipse.jdt.ui", "icons/full/obj16/file_obj", GENERIC),
             new Base("org.eclipse.ui.genericeditor", "icons/full/obj16/generic_editor", GENERIC),
             new Base("org.eclipse.wildwebdeveloper.xml", "icons/xmlEditorIcon", GENERIC),
             new Base("org.eclipse.ant.ui", "icons/full/obj16/ant_buildfile", "file_xml"),
-            // ABAP-Objekte
+            // ABAP objects
             new Base("com.sap.adt.tools.core.ui", "icons/obj/class_obj", "abap_class"),
             new Base("com.sap.adt.oo.ui", "icons/obj/class_pool_obj", "abap_class"),
             new Base("com.sap.adt.tools.core.ui", "icons/obj/int_obj", "abap_interface"),
@@ -146,7 +146,7 @@ final class FolderIcons {
             new Base("com.sap.adt.tools.core.ui", "icons/obj/typegroup", "type"),
             new Base("com.sap.adt.messageclass.ui", "icons/obj/messageclass", "message"));
 
-    /** Dateiendung -> Icon, fuer Dateien mit dem allgemeinen Datei-Icon. */
+    /** File extension -> icon, for files with the generic file icon. */
     private static final Map<String, String> EXTENSIONS = new HashMap<>();
 
     static {
@@ -177,18 +177,18 @@ final class FolderIcons {
     }
 
     private final Display display;
-    /** Geladene Originale: Pfad -> {100%, 200%}. */
+    /** Loaded originals: path -> {100%, 200%}. */
     private final List<Loaded> bases = new ArrayList<>();
     private final Map<String, ImageData[]> art = new HashMap<>();
-    /** Schon gepruefte Bilder (Identitaet); schwach, damit nichts festgehalten wird. */
+    /** Already checked images (by identity); weak, so nothing is retained. */
     private final Map<Image, Boolean> seen = new WeakHashMap<>();
-    /** Bilder, die das allgemeine Datei-Icon zeigen, mit ihrem Original. */
+    /** Images showing the generic file icon, with their original. */
     private final Map<Image, Loaded> generic = new WeakHashMap<>();
-    /** Bilder, die zu keinem bekannten Original passen. */
+    /** Images that match no known original. */
     private final Map<Image, Boolean> foreign = new WeakHashMap<>();
-    /** Von uns erzeugte Datei-Icons; werden nie erneut geprueft. */
+    /** File icons created by us; never checked again. */
     private final Map<Image, Boolean> own = new WeakHashMap<>();
-    /** Unsere Datei-Icons pro allgemeinem Bild und Endung (Markierungen eingerechnet). */
+    /** Our file icons per generic image and extension (overlays included). */
     private final Map<Image, Map<String, Image>> perExtension = new WeakHashMap<>();
     private final Set<Control> pending = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -199,7 +199,7 @@ final class FolderIcons {
         this.display = display;
     }
 
-    /** Im UI-Thread aufrufen. */
+    /** Call on the UI thread. */
     static void install(Display display) {
         FolderIcons icons = new FolderIcons(display);
         if (!icons.load() || !Transplant.available()) {
@@ -216,18 +216,18 @@ final class FolderIcons {
         for (Base base : BASES) {
             Bundle bundle = Platform.getBundle(base.bundle());
             if (bundle == null) {
-                continue; // z. B. ohne SAP-Tools installiert
+                continue; // e.g. SAP tools not installed
             }
             URL png = bundle.getEntry(base.path() + ".png");
             if (png != null) {
-                // Wie Eclipse laden (JFace nimmt ggf. die SVG daneben), damit die Pixel exakt passen.
+                // Load the way Eclipse does (JFace may pick the SVG next to it), so the pixels match exactly.
                 ImageDescriptor descriptor = ImageDescriptor.createFromURL(png);
                 ImageData viaJFace = safe(() -> descriptor.getImageData(100));
                 if (viaJFace != null) {
                     bases.add(new Loaded(base, viaJFace, safe(() -> descriptor.getImageData(200))));
                 }
             }
-            // Viele Plugins laden inzwischen die SVG; deren Raster weicht leicht von der PNG ab.
+            // Many plugins now load the SVG; its rasterization differs slightly from the PNG.
             URL svg = bundle.getEntry(base.path() + ".svg");
             if (svg != null) {
                 ImageDescriptor fromSvg = ImageDescriptor.createFromURL(svg);
@@ -276,11 +276,11 @@ final class FolderIcons {
         }
     }
 
-    // ------------------------------------------------------------ Finden
+    // ------------------------------------------------------------ Finding
 
-    /** Beim Zeichnen eines Baums/einer Tabelle kurz danach dessen Eintraege pruefen. */
+    /** When a tree/table is painted, check its items shortly afterwards. */
     private void onPaint(Event event) {
-        // Auch Tab-Leisten: Editor-Tabs zeigen das Icon der geoeffneten Datei.
+        // Tab bars too: editor tabs show the icon of the open file.
         if ((event.widget instanceof Tree || event.widget instanceof Table || event.widget instanceof CTabFolder)
                 && pending.add((Control) event.widget)) {
             Control control = (Control) event.widget;
@@ -355,7 +355,7 @@ final class FolderIcons {
         } catch (RuntimeException e) {
             return false;
         }
-        // Auch bei 200 % vergleichen: manche Icons weichen nur in der kleinen Stufe vom Original ab.
+        // Also compare at 200%: some icons differ from the original only at the small zoom level.
         ImageData data2 = safeData(image, 200);
         Loaded best = null;
         double bestScore = 0;
@@ -380,7 +380,7 @@ final class FolderIcons {
             return false;
         }
         if (GENERIC.equals(best.base().art())) {
-            generic.put(image, best); // wird pro Eintrag nach Dateiendung ersetzt
+            generic.put(image, best); // replaced per item based on file extension
             return false;
         }
         replace(image, best);
@@ -388,10 +388,10 @@ final class FolderIcons {
     }
 
     /**
-     * Fuer Eintraege mit dem allgemeinen Datei-Icon: Icon nach Dateiendung setzen.
-     * Das allgemeine Bild teilen sich alle Dateitypen, deshalb wird hier (anders als
-     * oben) nicht das Bild selbst geaendert, sondern nur der Eintrag. Laedt Eclipse
-     * den Eintrag neu, setzt der naechste Durchlauf das Icon wieder.
+     * For items with the generic file icon: set the icon based on the file extension.
+     * All file types share the generic image, so here (unlike above) the image itself
+     * is not changed, only the item. If Eclipse reloads the item, the next pass sets
+     * the icon again.
      */
     private boolean byExtension(Item item) {
         Image image = item.getImage();
@@ -399,8 +399,8 @@ final class FolderIcons {
             return false;
         }
         Loaded base = generic.get(image);
-        // Fremde Bilder (z. B. das Programm-Icon von macOS fuer "Mit System-Editor
-        // oeffnen") nur bei Dateien ersetzen: Blatt im Baum mit bekannter Endung.
+        // Replace foreign images (e.g. the macOS application icon for "Open with
+        // System Editor") only for files: a leaf in the tree with a known extension.
         boolean file = base != null || foreign.containsKey(image) && isLeaf(item);
         if (!file) {
             return false;
@@ -425,7 +425,7 @@ final class FolderIcons {
         return true;
     }
 
-    /** Beschriftung; bei gekuerzten Editor-Tabs ("Langer Na...") der Dateiname aus dem Tooltip. */
+    /** Label; for truncated editor tabs ("Long na...") the file name from the tooltip. */
     private static String label(Item item) {
         if (item instanceof CTabItem tab) {
             String tip = tab.getToolTipText();
@@ -442,7 +442,7 @@ final class FolderIcons {
         return item instanceof TreeItem t ? t.getItemCount() == 0 : true;
     }
 
-    /** Unser Icon ohne Markierungen (fuer fremde Originale ohne Vergleichsbild). */
+    /** Our icon without overlays (for foreign originals without a reference image). */
     private Image plain(String name) {
         ImageData[] ours = art.get(name);
         if (ours == null) {
@@ -451,7 +451,7 @@ final class FolderIcons {
         return new Image(display, (ImageDataProvider) zoom -> zoom == 100 ? ours[0] : zoom == 200 ? ours[1] : null);
     }
 
-    /** Icon-Name zur Beschriftung eines Eintrags, z. B. "> pom.xml [main]" -> file_xml. */
+    /** Icon name for an item's label, e.g. "> pom.xml [main]" -> file_xml. */
     static String artFor(String label) {
         String name = label.strip();
         if (name.indexOf('(') >= 0) {
@@ -475,7 +475,7 @@ final class FolderIcons {
         return EXTENSIONS.get(name.substring(dot + 1));
     }
 
-    // ------------------------------------------------------------ Ersetzen
+    // ------------------------------------------------------------ Replacing
 
     private void replace(Image image, Loaded base) {
         Image ours = create(image, base, base.base().art());
@@ -484,17 +484,17 @@ final class FolderIcons {
         }
     }
 
-    /** Neues Bild: unser Icon plus die Markierungen, die das Original-Bild traegt. */
+    /** New image: our icon plus the overlays that the original image carries. */
     private Image create(Image image, Loaded base, String name) {
         ImageData[] ours = art.get(name);
         if (ours == null) {
             return null;
         }
-        // Pro Zoomstufe: unser Icon, plus alles, worin das Bild vom Original abweicht (Markierungen).
+        // Per zoom level: our icon, plus everything where the image differs from the original (overlays).
         ImageData now1 = image.getImageData(100);
         ImageData now2 = safeData(image, 200);
-        // Markierungen nur aus einer Stufe uebernehmen, die wirklich zum Original passt;
-        // sonst blieben Reste des Originals stehen.
+        // Only carry over overlays from a level that really matches the original;
+        // otherwise remnants of the original would be left behind.
         ImageData new1 = match(now1, base.x1()) >= MATCH ? merge(now1, base.x1(), ours[0]) : ours[0];
         ImageData new2 = now2 == null || ours[1] == null ? null
                 : base.x2() != null && match(now2, base.x2()) >= MATCH ? merge(now2, base.x2(), ours[1]) : ours[1];
@@ -513,7 +513,7 @@ final class FolderIcons {
         return new Image(display, provider);
     }
 
-    /** Nur mit -Dde.devprojekte.eclipsestyle.debug=true: vorher/nachher als PNG ablegen. */
+    /** Only with -Dde.devprojekte.eclipsestyle.debug=true: save before/after as PNG. */
     private static void dump(String name, ImageData before, ImageData after) {
         java.io.File dir = new java.io.File(System.getProperty("java.io.tmpdir"), "eclipsestyle-icons");
         dir.mkdirs();
@@ -533,7 +533,7 @@ final class FolderIcons {
         }
     }
 
-    /** Anteil der sichtbaren Original-Pixel, die im Bild (fast) gleich sind. */
+    /** Share of visible original pixels that are (almost) the same in the image. */
     private static double match(ImageData image, ImageData base) {
         if (image.width != base.width || image.height != base.height) {
             return 0;
@@ -563,8 +563,8 @@ final class FolderIcons {
         if (result.alphaData == null && result.getTransparencyType() != SWT.TRANSPARENCY_ALPHA) {
             return result;
         }
-        // Abweichungen = Markierungen (Fehler, Git, ...). Einzelne Pixel sind nur Kantenreste
-        // des alten Icons und fliegen raus.
+        // Differences = overlays (error, Git, ...). Isolated pixels are just edge remnants
+        // of the old icon and are dropped.
         boolean[][] diff = new boolean[image.width][image.height];
         for (int y = 0; y < image.height; y++) {
             for (int x = 0; x < image.width; x++) {
@@ -618,9 +618,9 @@ final class FolderIcons {
     }
 
     /**
-     * Gibt einem bestehenden Bildobjekt den Inhalt eines anderen. SWT bietet das nicht
-     * an; die Felder werden per Reflection uebernommen (auf macOS ausprobiert). Das
-     * Spenderbild gibt seinen nativen Inhalt ab und wird danach nicht mehr benutzt.
+     * Gives an existing image object the content of another one. SWT does not offer
+     * this; the fields are copied via reflection (tested on macOS). The donor image
+     * hands over its native content and is not used afterwards.
      */
     static final class Transplant {
         private static final String[] FIELDS = { "handle", "width", "height", "type", "imageFileNameProvider",
@@ -640,7 +640,7 @@ final class FolderIcons {
                         f.set(target, f.get(donor));
                     }
                 }
-                field("handle").set(donor, null); // gehoert jetzt dem Ziel
+                field("handle").set(donor, null); // now belongs to the target
                 if (oldHandle != null) {
                     oldHandle.getClass().getMethod("release").invoke(oldHandle);
                 }

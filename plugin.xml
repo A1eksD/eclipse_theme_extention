@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?eclipse version="3.4"?>
 <!--
-   Copyright (c) 2026 DevProjekte und Mitwirkende
+   Copyright (c) 2026 DevProjekte and contributors
    SPDX-License-Identifier: EPL-2.0
 -->
 <plugin>
    <!--
-      Darker Material ist KEIN eigenes Theme, sondern ein Zusatz zum eingebauten
-      Dark-Theme von Eclipse ("Dark" / "Dunkel").
+      Darker Material is NOT a theme of its own, but an add-on to Eclipse's
+      built-in dark theme ("Dark" / "Dunkel").
 
-      Warum: Viele Plugins (JDT, Debug, EGit, SAP ABAP Development Tools …) haengen
-      ihre dunklen Farben nur an genau dieses Theme. Ein eigenes Theme wuerde all
-      das verlieren. So bleibt alles erhalten und unsere Farben kommen obendrauf.
+      Why: many plugins (JDT, Debug, EGit, SAP ABAP Development Tools ...) attach
+      their dark colors only to exactly this theme. A separate theme would lose all
+      of that. This way everything is kept and our colors are applied on top.
 
-      Aktivieren: Settings > General > Appearance > Theme = Dark.
-      Deaktivieren: das JAR aus dropins/ entfernen.
+      Enable: Settings > General > Appearance > Theme = Dark.
+      Disable: remove the JAR from dropins/.
    -->
    <extension point="org.eclipse.e4.ui.css.swt.theme">
       <stylesheet uri="theme/darker-material.css">
@@ -23,14 +23,14 @@
    </extension>
 
    <!--
-      Laeuft beim Start (nur mit dem Dark-Theme):
-      - zufaellige Akzentfarbe wie die Projektfarbe in IntelliJ (AccentGlow),
-        einzeln abschaltbar mit -Dde.devprojekte.eclipsestyle.glow=false
-      - flache Buttons, Checkboxen und Felder im Material-Stil (MaterialControls),
-        einzeln abschaltbar mit -Dde.devprojekte.eclipsestyle.controls=false
-      - Ordner-Icons wie IntelliJ (FolderIcons),
-        einzeln abschaltbar mit -Dde.devprojekte.eclipsestyle.icons=false
-      Alles zusammen: Settings > General > Startup and Shutdown > "Darker Material Theme".
+      Runs at startup (only with the dark theme):
+      - random accent color like the project color in IntelliJ (AccentGlow),
+        can be disabled individually with -Dde.devprojekte.eclipsestyle.glow=false
+      - flat buttons, checkboxes and fields in Material style (MaterialControls),
+        can be disabled individually with -Dde.devprojekte.eclipsestyle.controls=false
+      - folder icons as in IntelliJ (FolderIcons),
+        can be disabled individually with -Dde.devprojekte.eclipsestyle.icons=false
+      All at once: Settings > General > Startup and Shutdown > "Darker Material Theme".
    -->
    <extension point="org.eclipse.ui.startup">
       <startup class="de.devprojekte.eclipsestyle.AccentGlow"/>

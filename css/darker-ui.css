@@ -1,34 +1,34 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
  */
 /*******************************************************************************
- * Darker Material – UI (Fenster, Views, Tabs, Statusleiste)
+ * Darker Material - UI (window, views, tabs, status bar)
  *
- * Orientiert an der Optik "Material Darker" in IntelliJ (Farbpalette des
- * Material-Theme-Projekts, MIT-Lizenz). Eigene Umsetzung fuer Eclipse.
+ * Modeled on the look of "Material Darker" in IntelliJ (color palette of the
+ * Material Theme project, MIT license). Independent implementation for Eclipse.
  *
  * Palette
- *   --bg            #212121   Hintergrund Editor
- *   --sidebar       #262826   Seitenleisten und Views (wie die Claude-Sidebar)
- *   --sidebar-hover #303230   Hover in Tabs, Eingabefelder in Views
- *   --bg-deep       #1A1A1A   Rahmen, Toolbar, Statusleiste
- *   --bg-raised     #2A2A2A   Eingabefelder, Popups
- *   --selection     #404040   Auswahl
+ *   --bg            #212121   editor background
+ *   --sidebar       #262826   side panels and views (like the Claude sidebar)
+ *   --sidebar-hover #303230   hover in tabs, input fields in views
+ *   --bg-deep       #1A1A1A   borders, toolbar, status bar
+ *   --bg-raised     #2A2A2A   input fields, popups
+ *   --selection     #404040   selection
  *   --border        #292929
- *   --text          #B0BEC5   normaler UI-Text
- *   --text-bright   #EEFFFF   aktiver Text
- *   --text-dim      #616161   deaktiviert / Nebensaechliches
- *   --accent        #FF9800   Akzent (aktiver Tab, Markierungen)
- *   --blue          #82AAFF   Links
+ *   --text          #B0BEC5   normal UI text
+ *   --text-bright   #EEFFFF   active text
+ *   --text-dim      #616161   disabled / secondary
+ *   --accent        #FF9800   accent (active tab, markers)
+ *   --blue          #82AAFF   links
  ******************************************************************************/
 
 
-/* ########## Farbdefinitionen, die das Dark-Theme ueberall verwendet ########## */
+/* ########## Color definitions used throughout the dark theme ########## */
 
 ColorDefinition#org-eclipse-ui-workbench-DARK_BACKGROUND                  { color: #212121; }
 ColorDefinition#org-eclipse-ui-workbench-DARK_FOREGROUND                  { color: #B0BEC5; }
@@ -62,7 +62,7 @@ ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_SELECTED_TEXT_COLOR 
 ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #82AAFF; }
 
 
-/* ########## Fenster, Toolbar, Statusleiste ########## */
+/* ########## Window, toolbar, status bar ########## */
 
 .MTrimmedWindow,
 .MTrimBar,
@@ -81,8 +81,8 @@ ImageBasedFrame,
     color: #8A8F93;
 }
 
-/* Flaeche zwischen den Bereichen: so dunkel wie die Leisten. Die Bereiche
-   liegen darauf als abgerundete Karten mit kleinem Abstand (RoundedPanels.java). */
+/* Area between the parts: as dark as the bars. The parts sit on top of it
+   as rounded cards with a small gap (RoundedPanels.java). */
 .MPartSashContainer,
 Sash {
     background-color: #1A1A1A;
@@ -96,13 +96,13 @@ HeapStatus {
 
 
 /* ########## Tabs ##########
- * Akzentlinie unter dem aktiven Tab in Orange, wie im Screenshot.
+ * Orange accent line under the active tab, as in the screenshot.
  */
 
-/* Fliessende Bereiche (Package Explorer, Outline, Problems …):
- * Tab-Leiste, Toolbar und Inhalt haben dieselbe Farbe, ohne Rahmen.
- * Die Farben stehen hier direkt drin und nicht als Verweis auf eine
- * ColorDefinition, weil das Dark-Theme die Tab-Leiste sonst grau (#333) zeichnet.
+/* Seamless parts (Package Explorer, Outline, Problems ...):
+ * tab bar, toolbar and content share the same color, without borders.
+ * The colors are written here directly instead of referencing a
+ * ColorDefinition, because otherwise the dark theme draws the tab bar gray (#333).
  */
 CTabFolder,
 .MPartStack,
@@ -127,7 +127,7 @@ CTabFolder {
     swt-draw-custom-tab-content-background: true;
 }
 
-/* Toolbar rechts in der Tab-Leiste und Flaeche unter den Tabs */
+/* Toolbar on the right of the tab bar and area below the tabs */
 CTabFolder > Composite#ToolbarComposite,
 CTabFolder > Composite#ToolbarComposite > ToolBar,
 CTabFolder Canvas,
@@ -138,22 +138,22 @@ CTabFolder Canvas,
     background-color: #262826;
 }
 
-/* Bereich hinter den Editoren */
+/* Area behind the editors */
 CTabFolder.MArea {
     background-color: #212121;
 }
 
-/* Nicht ausgewaehlte Tabs (z. B. "Task List", hintere Editor-Tabs):
- * Die Regel "Composite > * > *" des Dark-Themes gibt jedem CTabItem eine eigene
- * Farbe, und der Tab-Zeichner fuellt damit (aufgehellt) das Tab-Feld.
- * "unset" entfernt diese Farbe: der Tab zeigt dann einfach die Leiste dahinter. */
+/* Unselected tabs (e.g. "Task List", background editor tabs):
+ * The dark theme's rule "Composite > * > *" gives every CTabItem its own
+ * color, and the tab renderer fills the tab area with it (lightened).
+ * "unset" removes that color: the tab then simply shows the bar behind it. */
 CTabFolder > CTabItem,
 .MPartStack > CTabItem,
 #org-eclipse-ui-editorss CTabFolder > CTabItem {
     background-color: unset;
 }
 
-/* Tab-Leiste des Editorbereichs: dieselbe Farbe wie der Editor */
+/* Tab bar of the editor area: same color as the editor */
 #org-eclipse-ui-editorss CTabFolder,
 #org-eclipse-ui-editorss CTabFolder.active {
     background-color: #212121;
@@ -209,7 +209,7 @@ CTabItem.busy {
 }
 
 
-/* ########## Views (Package Explorer, Outline, Console …) ########## */
+/* ########## Views (Package Explorer, Outline, Console ...) ########## */
 
 .MPart {
     background-color: #262826;
@@ -298,9 +298,9 @@ CTabItem.busy {
 }
 
 
-/* Schrift der Oberflaeche: Noto Sans (liegt im Plugin, fonts/Noto_Sans, OFL 1.1).
-   Geladen wird sie von src/.../NotoSans.java. Editoren, Konsole und Terminal
-   (StyledText, Canvas) sind bewusst nicht dabei und behalten ihre Schrift. */
+/* UI font: Noto Sans (bundled in the plugin, fonts/Noto_Sans, OFL 1.1).
+   It is loaded by src/.../NotoSans.java. Editors, console and terminal
+   (StyledText, Canvas) are deliberately excluded and keep their font. */
 Shell,
 Label,
 CLabel,
@@ -324,19 +324,19 @@ CTabFolder,
 }
 
 
-/* Baeume und Tabellen in Views: Schrift wie IntelliJ (13 statt der kleinen
-   macOS-Schrift von Eclipse), passend zu den Icons. */
+/* Trees and tables in views: font size as in IntelliJ (13 instead of Eclipse's
+   small macOS font), matching the icons. */
 .MPartStack Tree,
 .MPartStack Table {
     font-size: 13px;
 }
 
 
-/* ########## Eingabefelder, Listen, Dialoge ########## */
+/* ########## Input fields, lists, dialogs ########## */
 
-/* Felder wie in IntelliJ Material: dunkle Flaeche #2A2A2A, statt Kasten eine Linie
-   unten, im Fokus orange. Linie, Buttons, Checkboxen und Auswahllisten zeichnet
-   src/.../MaterialControls.java, weil macOS sie per CSS nicht einfaerben laesst. */
+/* Fields as in IntelliJ Material: dark surface #2A2A2A, a bottom line instead of
+   a box, orange when focused. The line, buttons, checkboxes and dropdowns are drawn
+   by src/.../MaterialControls.java, because macOS does not allow coloring them via CSS. */
 Combo,
 List,
 Text,
@@ -411,7 +411,7 @@ DrillDownComposite {
     color: #B0BEC5;
 }
 
-/* Breadcrumb ueber dem Java-Editor */
+/* Breadcrumb above the Java editor */
 #BreadcrumbComposite > Composite,
 #BreadcrumbItemComposite,
 #BreadcrumbItemDetailComposite,

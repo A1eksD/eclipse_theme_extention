@@ -1,7 +1,7 @@
 /*
- * Copyright (c) 2026 DevProjekte und Mitwirkende
+ * Copyright (c) 2026 DevProjekte and contributors
  *
- * Dieses Programm und die begleitenden Materialien stehen unter der
+ * This program and the accompanying materials are made available under the
  * Eclipse Public License 2.0: https://www.eclipse.org/legal/epl-2.0/
  *
  * SPDX-License-Identifier: EPL-2.0
@@ -31,17 +31,17 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.FrameworkUtil;
 
 /**
- * Noto Sans als Schrift der Oberflaeche (Views, Baeume, Tabs, Dialoge, Buttons).
+ * Noto Sans as the UI font (views, trees, tabs, dialogs, buttons).
  *
- * Die Schrift liegt im Plugin (fonts/Noto_Sans, SIL Open Font License 1.1) und
- * wird nur fuer diesen Eclipse-Prozess geladen, nicht im System installiert.
- * Editoren, Konsole und Terminal behalten ihre (Monospace-)Schrift.
+ * The font ships with the plugin (fonts/Noto_Sans, SIL Open Font License 1.1)
+ * and is loaded only for this Eclipse process, not installed system-wide.
+ * Editors, console and terminal keep their (monospace) font.
  *
- * Ablauf: Schrift laden, die Schriften von JFace (Dialoge, Ueberschriften,
- * Baeume, Tabs) auf Noto Sans umstellen, dann jedes Element mit der
- * macOS-Systemschrift auf Noto Sans gleicher Groesse setzen: die vorhandenen
- * sofort, neue beim ersten Zeichnen. Ein CSS-Neuanwenden reicht nicht, Eclipse
- * setzt Schriften bestehender Elemente dabei nicht neu.
+ * Procedure: load the font, switch the JFace fonts (dialogs, headers, trees,
+ * tabs) to Noto Sans, then set every control using the macOS system font to
+ * Noto Sans of the same size: existing ones immediately, new ones on first
+ * paint. Re-applying CSS is not enough, because Eclipse does not reset the
+ * fonts of existing controls when doing so.
  */
 final class NotoSans {
     static final String FAMILY = "Noto Sans";
@@ -50,13 +50,13 @@ final class NotoSans {
     private static final String[] FILES = { "NotoSans-Regular.ttf", "NotoSans-Italic.ttf",
             "NotoSans-Medium.ttf", "NotoSans-SemiBold.ttf", "NotoSans-Bold.ttf", "NotoSans-BoldItalic.ttf" };
 
-    /** Schriften von JFace und der Workbench, die die Oberflaeche nutzt (nicht die Editor-Schrift). */
+    /** JFace and workbench fonts used by the UI (not the editor font). */
     private static final String[] KEYS = { JFaceResources.DEFAULT_FONT, JFaceResources.DIALOG_FONT,
             JFaceResources.BANNER_FONT, JFaceResources.HEADER_FONT,
             "org.eclipse.ui.workbench.TAB_TEXT_FONT", "org.eclipse.ui.workbench.TREE_TABLE_FONT",
             "org.eclipse.ui.workbench.VIEW_MESSAGE_TEXT_FONT" };
 
-    /** Im UI-Thread aufrufen, vor den anderen Teilen (aendert Groessen und Layout). */
+    /** Call on the UI thread, before the other parts (changes sizes and layout). */
     static void install(Display display) {
         boolean ok = load(display);
         if (Boolean.getBoolean("de.devprojekte.eclipsestyle.debug")) {
@@ -77,7 +77,7 @@ final class NotoSans {
             }
             registry.put(key, noto);
         }
-        // Bestehende Elemente umstellen, neue beim ersten Zeichnen.
+        // Switch existing controls now, new ones on first paint.
         NotoSans fonts = new NotoSans(display);
         for (Shell shell : display.getShells()) {
             fonts.applyTree(shell);
@@ -97,7 +97,7 @@ final class NotoSans {
 
     private static final String DONE_KEY = "de.devprojekte.eclipsestyle.font";
     private final Display display;
-    /** Noto-Schrift je Groesse und Stil; lebt so lange wie Eclipse. */
+    /** Noto font per size and style; lives as long as Eclipse. */
     private final Map<String, Font> cache = new HashMap<>();
 
     private NotoSans(Display display) {
@@ -114,9 +114,9 @@ final class NotoSans {
     }
 
     /**
-     * Ersetzt die macOS-Systemschrift eines Elements durch Noto Sans gleicher Groesse.
-     * Editoren und Terminals (StyledText und andere Canvas) bleiben unberuehrt, ebenso
-     * Elemente, denen ein Plugin bewusst eine andere Schrift gegeben hat.
+     * Replaces a control's macOS system font with Noto Sans of the same size.
+     * Editors and terminals (StyledText and other Canvas) are left untouched, as are
+     * controls that a plugin deliberately gave a different font.
      */
     private boolean apply(Control control) {
         control.setData(DONE_KEY, Boolean.TRUE);
@@ -128,7 +128,7 @@ final class NotoSans {
             return false;
         }
         FontData data = font.getFontData()[0];
-        if (!data.getName().startsWith(".")) { // ".AppleSystemUIFont" = Systemschrift
+        if (!data.getName().startsWith(".")) { // ".AppleSystemUIFont" = system font
             return false;
         }
         String key = data.getHeight() + "/" + data.getStyle();
@@ -159,7 +159,7 @@ final class NotoSans {
                 continue;
             }
             try {
-                // Aus dem JAR in den Cache von Eclipse entpacken; loadFont braucht einen Dateipfad.
+                // Extract from the JAR into the Eclipse cache; loadFont needs a file path.
                 File local = new File(FileLocator.toFileURL(entry).getPath());
                 boolean ok = display.loadFont(local.getAbsolutePath());
                 loaded |= ok;
@@ -172,8 +172,8 @@ final class NotoSans {
                 }
             }
         }
-        // getFontList ist in Eclipse schon zwischengespeichert und kennt die neue Schrift nicht;
-        // deshalb pruefen, ob eine erzeugte Schrift wirklich Noto Sans ist.
+        // getFontList is already cached in Eclipse and does not know the new font;
+        // so check whether a created font really is Noto Sans.
         if (!loaded) {
             return false;
         }
