@@ -39,6 +39,65 @@ final class IconDump {
      */
     static void demo(Display display, String view) {
         System.out.println("DEMO scheduled " + view);
+        if (view.startsWith("tab:")) {
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(13000, () -> {
+                for (Shell shell : display.getShells()) {
+                    org.eclipse.swt.custom.CTabItem tab = findTab(shell, view.substring(4));
+                    if (tab != null) {
+                        org.eclipse.swt.custom.CTabFolder f = tab.getParent();
+                        org.eclipse.swt.graphics.Rectangle r = tab.getBounds();
+                        org.eclipse.swt.widgets.Event move = new org.eclipse.swt.widgets.Event();
+                        move.x = r.x + r.width / 2;
+                        move.y = r.y + r.height / 2;
+                        f.notifyListeners(SWT.MouseMove, move);
+                        boolean onTab = f.getCursor() == display.getSystemCursor(SWT.CURSOR_HAND);
+                        move.x = r.x + 2;
+                        move.y = f.getSize().y - 5;
+                        f.notifyListeners(SWT.MouseMove, move);
+                        boolean below = f.getCursor() == display.getSystemCursor(SWT.CURSOR_HAND);
+                        System.out.println("DEMO shown tab hand=" + onTab + " belowTabs=" + below);
+                        return;
+                    }
+                }
+                System.out.println("DEMO shown no tab");
+            });
+            return;
+        }
+        if (view.startsWith("hover:") || view.startsWith("press:")) {
+            // -Dde.devprojekte.eclipsestyle.demo=hover:Run  (or press:Run): hover over or press
+            // the toolbar button whose tooltip starts with the text, for screenshots.
+            String tip = view.substring(6);
+            boolean press = view.startsWith("press:");
+            display.timerExec(10000, () -> {
+                for (Shell shell : display.getShells()) {
+                    restoreAll(shell);
+                }
+            });
+            display.timerExec(13000, () -> {
+                for (Shell shell : display.getShells()) {
+                    ToolItem item = findTipIn(shell, tip);
+                    if (item != null) {
+                        org.eclipse.swt.graphics.Rectangle r = item.getBounds();
+                        org.eclipse.swt.widgets.Event move = new org.eclipse.swt.widgets.Event();
+                        move.x = r.x + r.width / 2;
+                        move.y = r.y + r.height / 2;
+                        item.getParent().notifyListeners(SWT.MouseMove, move);
+                        if (press) {
+                            org.eclipse.swt.widgets.Event down = new org.eclipse.swt.widgets.Event();
+                            down.x = move.x;
+                            down.y = move.y;
+                            down.button = 1;
+                            item.getParent().notifyListeners(SWT.MouseDown, down);
+                        }
+                        System.out.println("DEMO shown " + view + " at " + r);
+                        return;
+                    }
+                }
+                System.out.println("DEMO no item " + tip);
+            });
+            return;
+        }
         display.timerExec(10000, () -> {
             for (Shell shell : display.getShells()) {
                 restoreAll(shell);
@@ -111,6 +170,25 @@ final class IconDump {
             }
         }
         System.out.println("DEMO no TrimStack found");
+    }
+
+    private static org.eclipse.swt.custom.CTabItem findTab(Composite parent, String text) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof org.eclipse.swt.custom.CTabFolder f) {
+                for (org.eclipse.swt.custom.CTabItem item : f.getItems()) {
+                    if (item.getText().startsWith(text) && item.isShowing()) {
+                        return item;
+                    }
+                }
+            }
+            if (c instanceof Composite k) {
+                org.eclipse.swt.custom.CTabItem found = findTab(k, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /** Selects the first row of every visible tree, to show the selection. */

@@ -87,6 +87,22 @@ final class ModernIcons {
                     Map.entry("amber", "#C27D04"), Map.entry("yellow", "#B88A00"), Map.entry("purple", "#834DF0"),
                     Map.entry("teal", "#0E8A7E"), Map.entry("orange", "#D9601A"));
 
+    /** Color name of the icon each toolbar button got (for the hover, see ToolbarHover). */
+    private static final Map<ToolItem, String> HUES = new java.util.WeakHashMap<>();
+
+    /**
+     * The icon color of a toolbar button, or null for the neutral gray icons
+     * (and for buttons whose icon the plugin did not replace).
+     */
+    static org.eclipse.swt.graphics.RGB hue(ToolItem item) {
+        String name = HUES.get(item);
+        if (name == null || "fg".equals(name) || "dim".equals(name) || !COLORS.containsKey(name)) {
+            return null;
+        }
+        int rgb = Integer.parseInt(COLORS.get(name).substring(1), 16);
+        return new org.eclipse.swt.graphics.RGB(rgb >> 16, (rgb >> 8) & 0xFF, rgb & 0xFF);
+    }
+
     private record Target(String icon, String color) {
     }
 
@@ -294,6 +310,7 @@ final class ModernIcons {
         if (target == null) {
             return;
         }
+        HUES.put(item, target.color() == null ? "fg" : target.color());
         // The native button copies the image when it is set, so set it again after changing it.
         Image shown = apply(image, target, target.color());
         applied.put(item, shown);

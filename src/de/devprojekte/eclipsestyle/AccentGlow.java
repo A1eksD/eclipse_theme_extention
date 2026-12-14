@@ -94,6 +94,9 @@ public final class AccentGlow implements IStartup {
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.selection"))) {
                 RoundedSelection.install(display);
             }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.hover"))) {
+                ToolbarHover.install(display);
+            }
             if (System.getProperty("de.devprojekte.eclipsestyle.demo") != null) {
                 IconDump.demo(display, System.getProperty("de.devprojekte.eclipsestyle.demo"));
             }

@@ -79,6 +79,18 @@ gradients also run through these gaps, so the color flows from the top bar aroun
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.rounded=false`.
 - Code: `src/de/devprojekte/eclipsestyle/RoundedPanels.java` (`GAP`, `RADIUS`, `INSET`).
 
+### Toolbar hover
+
+Toolbar buttons show a hand cursor and a soft rounded background under the mouse, in the color of
+their icon: Run green, Skip Breakpoints red, New Java Package amber, gray icons a neutral gray. While
+the mouse button is held down the background is stronger. Disabled buttons get neither.
+
+- Tabs (editors, views, and the tabs in dialogs) show the hand cursor too.
+- Dark: the icon color, see-through, so the accent gradient shows through.
+- Light: a light tint of the icon color, because a see-through color on the pastel bar turns gray.
+- Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.hover=false`.
+- Code: `src/de/devprojekte/eclipsestyle/ToolbarHover.java` (`HOVER`, `PRESSED`, `HOVER_WHITE`, `ARC`).
+
 ### Rounded selection
 
 Selected rows in trees and tables (Package Explorer, Outline, Problems, dialogs …) are a rounded pill
@@ -263,6 +275,7 @@ eclipse_style_extention/
 │   ├── NotoSans.java         loads Noto Sans and sets it as the UI font
 │   ├── RoundedPanels.java    rounded cards with gaps between the areas
 │   ├── RoundedSelection.java selected rows as rounded pills
+│   ├── ToolbarHover.java     colored hover and press background, hand cursor on toolbar buttons
 │   ├── FolderIcons.java      swaps folder, file and ABAP icons for the ones in icons/
 │   ├── ModernIcons.java      swaps toolbar, view, perspective and menu icons for Codicons
 │   └── IconDump.java         debug only: writes all visible icons with their ids to a folder
