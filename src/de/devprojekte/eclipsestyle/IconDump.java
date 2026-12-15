@@ -305,6 +305,27 @@ final class IconDump {
         }
     }
 
+    /** Prints the editor area's structure (debug). */
+    private static void dumpArea(Composite parent) {
+        for (Control c : parent.getChildren()) {
+            Object id = c.getData("org.eclipse.e4.ui.css.id");
+            Object cls = c.getData("org.eclipse.e4.ui.css.CssClassName");
+            if (c instanceof org.eclipse.swt.custom.CTabFolder f && cls instanceof String k && k.contains("MArea")) {
+                System.out.println("DEMO area id=" + id + " cls=" + k + " bounds=" + f.getBounds() + " client=" + f.getClientArea()
+                        + " tabH=" + f.getTabHeight() + " items=" + f.getItemCount() + " min=" + f.getMinimizeVisible()
+                        + " max=" + f.getMaximizeVisible() + " topRight=" + f.getTopRight() + " border=" + f.getBorderVisible()
+                        + " layout=" + f.getLayout());
+                for (Control k2 : f.getChildren()) {
+                    System.out.println("DEMO   child " + k2.getClass().getName() + " " + k2.getBounds()
+                            + " cls=" + k2.getData("org.eclipse.e4.ui.css.CssClassName") + " vis=" + k2.isVisible());
+                }
+            }
+            if (c instanceof Composite k) {
+                dumpArea(k);
+            }
+        }
+    }
+
     /** Puts the caret of every visible editor on line 2 (a line with text). */
     private static void caretToStart(Composite parent) {
         for (Control c : parent.getChildren()) {

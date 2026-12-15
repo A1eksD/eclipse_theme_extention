@@ -187,6 +187,9 @@ final class RoundedPanels {
             if (child.isDisposed()) {
                 continue;
             }
+            if (child instanceof CTabFolder area && isArea(area)) {
+                flatten(area);
+            }
             if (child instanceof CTabFolder folder && isCard(folder)) {
                 round(folder);
                 Composite host = popupHost(folder);
@@ -224,6 +227,47 @@ final class RoundedPanels {
                 }
                 walk(composite, insideSash || sash);
             }
+        }
+    }
+
+    private static final String FLAT_KEY = "de.devprojekte.eclipsestyle.flatArea";
+
+    /** The editor area: a tab folder of its own (CSS class MArea) around the editor stacks. */
+    private static boolean isArea(CTabFolder folder) {
+        Object cls = folder.getData(CSS_CLASS_KEY);
+        return cls instanceof String c && c.contains("MArea");
+    }
+
+    /**
+     * The editor area has an empty header (8 pt) and a border; everything in it would sit
+     * 11 pt lower than the cards next to it. Its content gets the whole area, so all cards
+     * start at the same height. Eclipse sets the bounds again on every layout: the
+     * listeners put them back right away.
+     */
+    private static void flatten(CTabFolder area) {
+        for (Control content : area.getChildren()) {
+            if (content instanceof Composite && !(content instanceof org.eclipse.swt.widgets.ToolBar)
+                    && content.getData(FLAT_KEY) == null) {
+                content.setData(FLAT_KEY, Boolean.TRUE);
+                Listener fix = e -> fill(area, content);
+                content.addListener(SWT.Resize, fix);
+                content.addListener(SWT.Move, fix);
+                area.addListener(SWT.Resize, fix);
+            }
+            if (content.getData(FLAT_KEY) != null) {
+                fill(area, content);
+            }
+        }
+    }
+
+    private static void fill(CTabFolder area, Control content) {
+        if (area.isDisposed() || content.isDisposed() || !content.isVisible()) {
+            return;
+        }
+        Point size = area.getSize();
+        Rectangle wanted = new Rectangle(0, 0, size.x, size.y);
+        if (!content.getBounds().equals(wanted)) {
+            content.setBounds(wanted);
         }
     }
 

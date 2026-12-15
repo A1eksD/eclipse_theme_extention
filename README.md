@@ -78,6 +78,8 @@ gradients also run through these gaps, so the color flows from the top bar aroun
   The same applies to a minimized editor area that floats over a maximized view.
 - The editor area itself (with split editors or a view dragged next to the editor) is painted like
   the gaps between the cards, so its corners match what is behind them.
+- The editor area's empty header (8 pt plus border) is skipped: its cards start at the same height as
+  the cards next to it.
 - The side bar with the minimized views continues the accent gradient, so it has no hard edge at the top bar.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.rounded=false`.
 - Code: `src/de/devprojekte/eclipsestyle/RoundedPanels.java` (`GAP`, `RADIUS`, `INSET`).
