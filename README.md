@@ -141,12 +141,15 @@ sends as an exact RGB value (e.g. `%F{#c2ed02}`) are shown as they are. Source:
 Links are in the accent color, as in IntelliJ Material: orange `#FF9800` in Dark, a darker orange
 `#C46A00` in Light (readable on white). That covers the links in dialogs and preference pages
 (`swt-link-foreground-color`), Eclipse Forms hyperlinks, the workbench link color, and the links in
-editors (Ctrl+click) and the console (stack traces). `LinkStyle.java` removes the underline macOS
+editors (Ctrl+click) and the console (stack traces). `DialogStyle.java` removes the underline macOS
 draws under every link; the hand cursor shows that it is clickable. The info, warning and error
 symbols in front of hints and links (preference pages, dialog message areas, task markers) are
-modern ones. On the Dark theme the bright banner images of wizards (top right of *New*, *Import*,
-*Export* ...) are hidden, so no light spot remains in a dark dialog.
-Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.links=false`.
+modern ones, also the small marks next to input fields (e.g. *Work with* in *Install*). The old
+banner images of wizards (top right of *New*, *Import*, *Export*, the project wizards) are hidden in
+both themes, as IntelliJ's dialogs have none; in Dark they were light spots. On the Dark theme
+macOS fills group boxes a bit lighter than the page; labels in them that kept the page color (dark
+stripes, e.g. Mylyn > Context > *Breakpoints*) paint no background of their own.
+Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.dialogs=false`.
 
 ### Rounded current line
 
@@ -202,6 +205,9 @@ The user interface (views, trees, tabs, dialogs, buttons, fields) uses **Noto Sa
 with the plugin (`fonts/Noto_Sans`, SIL Open Font License 1.1) and is loaded for Eclipse only, not
 installed in the system. Editors, console and terminal keep their fixed-width font.
 Only the six styles that are needed go into the plugin (Regular, Italic, Medium, SemiBold, Bold, BoldItalic).
+Noto Sans is a little taller than the macOS font. Dialogs that were sized before the switch (e.g.
+*Open Associated Perspective?*, *Confirm Exit*, *Rename*) grow by the few pixels they lack, so the
+last line (often a *Remember my decision* box) is not cut off.
 
 Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.font=false`.
 Code: `src/de/devprojekte/eclipsestyle/NotoSans.java`.
@@ -308,8 +314,26 @@ replaced by flat line icons: the **Codicons** of Visual Studio Code (CC BY 4.0, 
   so specific phrases come first: `label:previous failure` before `label:previous`). The same goes
   for small image buttons and labels in views and dialogs (Git Staging's *Commit and Push*, the
   *Clone* links in Git Repositories, *Errors*/*Failures* in JUnit), by their tooltip or the caption
-  next to them; larger images (the big message symbols, wizard banners in Light) stay. Product logos in *About* stay
-  too; SAP Joule entries get a neutral sparkle.
+  next to them, Eclipse Forms image links (the tabs of the Help view: *Contents*, *Search*,
+  *Index* ...) by their text; larger images (the big message symbols) stay. Product logos in
+  *About* stay too; SAP Joule entries get a neutral sparkle.
+- Images with nothing to recognize them by (no id, no text, no tooltip: the filter marks of the
+  SQL Monitor, the menu button of the *Tips* view, the maximize link of Mylyn's task list) are
+  found by the shape of their pixels (`pixels:<WxH>-<fingerprint>` in the map; only that number is
+  stored, never the image). Images that change after they are shown are looked at again a few times.
+- Rows of other dialog lists by their element type (`type:<class>` in the map), e.g. the SAP
+  system connections in the *ABAP Project* wizard. Wizards in *New* whose name has no word of the
+  fallback list are named in the map by their id (ABAP, Web Dynpro, JDT snippets ...).
+- Marks smaller than 16 px (e.g. next to input fields) are replaced in their own size.
+- The tabs of *Java Build Path* (project properties and the second page of the Java Project
+  wizard: *Source*, *Projects*, *Libraries* ...) and its toolbar, the *Builders* and *Task
+  Repository* pages of the project properties. Dialog tabs get their own copy of the icon, so the
+  source folder and project icons in trees stay unchanged.
+- While a program runs or is being debugged: the console buttons (*Word Wrap*, *Show Console When
+  Standard Out/Error Changes*), the watch expressions in *Expressions*, and the buttons a Java
+  editor adds to the main toolbar (*Toggle Breadcrumb*, *Mark Occurrences*, Mylyn folding).
+  Variables, threads, breakpoints and processes keep their icons: those show a state (field or
+  local variable, disabled, terminated) that a single symbol would lose.
 - *Customize Perspective*: the groups (action sets) get a window icon, dimmed for the groups that
   are off.
 - The Terminal view gets its own icons too: the toolbar (open, disconnect, command input, clear,
@@ -379,7 +403,7 @@ eclipse_style_extention/
 │   ├── ToolbarHover.java     colored hover and press background; hand cursor on buttons, links, tabs
 │   ├── FolderIcons.java      swaps folder, file and ABAP icons for the ones in icons/
 │   ├── ModernIcons.java      swaps toolbar, view, perspective and menu icons for Codicons
-│   ├── LinkStyle.java        links without underline; no wizard banners in Dark
+│   ├── DialogStyle.java      links without underline, no wizard banners, even group boxes in Dark
 │   └── IconDump.java         debug only: writes all visible icons with their ids to a folder
 ├── fonts/Noto_Sans/          Noto Sans font with its license (OFL.txt)
 ├── icons/                    own IntelliJ-style icons (16 px and @2x), generated by tools/IconGen.java

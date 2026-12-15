@@ -14,23 +14,25 @@ import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.Shell;
 
 /**
- * Links as in IntelliJ: in the accent color (CSS, swt-link-foreground-color) and without the
+ * Dialogs as in IntelliJ. Links: in the accent color (CSS, swt-link-foreground-color) and without the
  * underline macOS draws under every link of an SWT Link; Eclipse Forms hyperlinks lose their
- * underline too. On the dark theme the bright wizard banners (top right of New, Import, Export,
- * project wizards) are hidden, as IntelliJ's dialogs have none.
+ * underline too. The old-style wizard banners (top right of New, Import, Export, project
+ * wizards) are hidden, as IntelliJ's dialogs have none; on the dark theme they were bright spots.
+ * Group boxes on the dark theme: macOS fills them a bit lighter than the page, while labels in
+ * them may keep the page color (dark stripes behind every line); those paint no background.
  */
-final class LinkStyle {
+final class DialogStyle {
 
     private final Display display;
     private final Map<Control, Boolean> done = new WeakHashMap<>();
     private final boolean dark = Theme.dark();
 
-    private LinkStyle(Display display) {
+    private DialogStyle(Display display) {
         this.display = display;
     }
 
     static void install(Display display) {
-        LinkStyle style = new LinkStyle(display);
+        DialogStyle style = new DialogStyle(display);
         display.addFilter(SWT.Paint, style::painted);
         display.addFilter(SWT.Show, style::painted);
         for (Shell shell : display.getShells()) {
@@ -64,6 +66,10 @@ final class LinkStyle {
             }
         } else if (control instanceof Label label) {
             banner(label);
+        } else if (dark && control instanceof org.eclipse.swt.widgets.Group group) {
+            if (done.put(group, Boolean.TRUE) == null) {
+                inBox(group, group.getBackground());
+            }
         } else if (control.getClass().getSimpleName().endsWith("Hyperlink") && done.put(control, Boolean.TRUE) == null) {
             try {
                 control.getClass().getMethod("setUnderlined", boolean.class).invoke(control, false);
@@ -105,9 +111,27 @@ final class LinkStyle {
         }
     }
 
-    /** Dark theme: hides the banner image of a title area dialog (wizards). */
+    /**
+     * Dark theme: macOS fills a group's box a bit lighter than the page. Labels and plain
+     * composites in it that paint the page color would show as dark stripes, so they paint no
+     * background and the box shows through.
+     */
+    private static void inBox(Composite parent, org.eclipse.swt.graphics.Color page) {
+        for (Control child : parent.getChildren()) {
+            boolean plain = child.getClass() == Composite.class;
+            if ((plain || child instanceof Label || child instanceof org.eclipse.swt.custom.CLabel)
+                    && page.equals(child.getBackground())) {
+                child.setBackground(null);
+            }
+            if (plain) {
+                inBox((Composite) child, page);
+            }
+        }
+    }
+
+    /** Hides the banner image of a title area dialog (wizards). */
     private void banner(Label label) {
-        if (!dark || label.isDisposed() || label.getImage() == null) {
+        if (label.isDisposed() || label.getImage() == null) {
             return;
         }
         Object window = label.getShell().getData();

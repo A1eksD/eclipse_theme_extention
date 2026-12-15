@@ -103,8 +103,8 @@ public final class AccentGlow implements IStartup {
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.caretline"))) {
                 RoundedCaretLine.install(display);
             }
-            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.links"))) {
-                LinkStyle.install(display);
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.dialogs"))) {
+                DialogStyle.install(display);
             }
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.frames"))) {
                 RoundedFrames.install(display);

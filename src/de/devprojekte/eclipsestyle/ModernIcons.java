@@ -129,12 +129,42 @@ final class ModernIcons {
     }
 
     private void scanTree(Control control) {
-        scan(control);
+        try {
+            scan(control);
+        } catch (RuntimeException e) {
+            if (DEBUG) {
+                e.printStackTrace();
+            }
+        }
         if (control instanceof Composite composite) {
             for (Control child : composite.getChildren()) {
                 scanTree(child);
             }
         }
+    }
+
+    /** Paints of a button or label whose image matched nothing yet (see scanImage). */
+    private final Map<Control, Integer> misses = new WeakHashMap<>();
+
+    /** true once the map has pixels: lines (only then images are hashed). */
+    private final java.util.Set<String> pixelKeys = new java.util.HashSet<>();
+
+    /**
+     * A fingerprint of an image's pixels at 100 %, for buttons and labels that have nothing else
+     * to recognize them by (no id, no text, no tooltip): pixels:<fingerprint> in the map. Only the
+     * number is stored, never the foreign image itself.
+     */
+    static String pixelKey(Image image) {
+        // Only the shape (which pixels are mostly opaque): some images come back with slightly
+        // different colors each time they are read (SQL Monitor), so their colors never match twice.
+        org.eclipse.swt.graphics.ImageData d = image.getImageData(100);
+        int hash = 1;
+        for (int y = 0; y < d.height; y++) {
+            for (int x = 0; x < d.width; x++) {
+                hash = 31 * hash + (d.getAlpha(x, y) >= 128 ? 1 : 0);
+            }
+        }
+        return d.width + "x" + d.height + "-" + Integer.toHexString(hash);
     }
 
     /** The text next to an image label: the label, link or button right after it. */
@@ -224,6 +254,9 @@ final class ModernIcons {
                 }
                 String key = line.substring(0, eq).trim();
                 String[] value = line.substring(eq + 1).trim().split("\\s+");
+                if (key.startsWith("pixels:")) {
+                    pixelKeys.add(key);
+                }
                 if (key.startsWith("label:") && !value[0].isEmpty()) {
                     labels.add(Map.entry(java.util.regex.Pattern.compile("(^|[^\\p{L}\\p{N}])"
                             + java.util.regex.Pattern.quote(normalize(key.substring(6))) + "($|[^\\p{L}\\p{N}])"),
@@ -325,9 +358,15 @@ final class ModernIcons {
     /**
      * The image behind a registry key: getImage(String) or get(String) of the class
      * (e.g. DebugPluginImages, GitHubImages), or, for a constant holding an image
-     * descriptor, getImage(descriptor) (e.g. CommonImages.FIND_CLEAR of Mylyn).
+     * descriptor, getImage(descriptor) (e.g. CommonImages.FIND_CLEAR of Mylyn), or the image of a
+     * field decoration (FieldDecorationRegistry.getDefault().getFieldDecoration(key)).
      */
     private static Object registryImage(Class<?> c, String key) throws ReflectiveOperationException {
+        if (c == org.eclipse.jface.fieldassist.FieldDecorationRegistry.class) {
+            org.eclipse.jface.fieldassist.FieldDecoration d = org.eclipse.jface.fieldassist.FieldDecorationRegistry
+                    .getDefault().getFieldDecoration(key);
+            return d != null ? d.getImage() : null;
+        }
         for (String name : new String[] { "getImage", "get" }) {
             try {
                 return c.getMethod(name, String.class).invoke(null, key);
@@ -455,7 +494,8 @@ final class ModernIcons {
     private static Image smallImage(Object widget) {
         Image image = widget instanceof org.eclipse.swt.widgets.Button b ? b.getImage()
                 : widget instanceof org.eclipse.swt.widgets.Label l ? l.getImage()
-                : widget instanceof org.eclipse.swt.custom.CLabel l ? l.getImage() : null;
+                : widget instanceof org.eclipse.swt.custom.CLabel l ? l.getImage()
+                : isImageLink(widget) && call(widget, "getImage") instanceof Image i ? i : null;
         if (image == null || image.isDisposed()) {
             return null;
         }
@@ -477,16 +517,32 @@ final class ModernIcons {
             target = byLabel(b.getText());
         } else if (target == null && control instanceof org.eclipse.swt.custom.CLabel l) {
             target = byLabel(l.getText());
+        } else if (target == null && isImageLink(control)) {
+            target = call(control, "getText") instanceof String text ? byLabel(text) : null;
         } else if (target == null) {
             String beside = besideText(control);
             if (beside.length() <= 48) { // a caption, not a message
                 target = byLabel(beside);
             }
         }
-        applied.put(control, image); // also when nothing matches: no second look
+        if (target == null && !pixelKeys.isEmpty()) {
+            target = map.get("pixels:" + pixelKey(image));
+        }
         if (target == null) {
+            // No second look at this image, but only after a few paints: some views draw their
+            // image after setting it (SQL Monitor), so its pixels are not final at first.
+            if (misses.merge(control, 1, Integer::sum) >= 4) {
+                applied.put(control, image);
+            } else if (!pixelKeys.isEmpty()) {
+                display.timerExec(700, () -> {
+                    if (!control.isDisposed()) {
+                        scanImage(control);
+                    }
+                });
+            }
             return;
         }
+        applied.put(control, image);
         Image shown = apply(image, target, target.color());
         applied.put(control, shown);
         if (control instanceof org.eclipse.swt.widgets.Button b) {
@@ -502,7 +558,19 @@ final class ModernIcons {
         } else if (control instanceof org.eclipse.swt.custom.CLabel l) {
             l.setImage(shown);
             l.redraw();
+        } else if (isImageLink(control)) {
+            try {
+                control.getClass().getMethod("setImage", Image.class).invoke(control, shown);
+                control.redraw();
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // keeps its image
+            }
         }
+    }
+
+    /** An Eclipse Forms link with an image (Help view: Contents, Search, Index ...). */
+    private static boolean isImageLink(Object widget) {
+        return widget != null && widget.getClass().getSimpleName().equals("ImageHyperlink");
     }
 
     private void scan(ToolItem item) {
@@ -588,6 +656,8 @@ final class ModernIcons {
             if (!done.containsKey(image) && isGray(image)) { // Eclipse shows the icon of a group that is off in gray
                 dim = DISABLED;
             }
+        } else if (map.containsKey("type:" + type)) {
+            // rows of other dialog lists named in the map by their element type
         } else if (!(type.contains("Descriptor") || type.contains("WizardElement") || type.contains("Perspective")
                 || type.startsWith("LaunchConfiguration") || type.endsWith("IUElement")
                 || type.equals("RollbackProfileElement"))
@@ -690,12 +760,12 @@ final class ModernIcons {
             Target tab = session == null && item.getParent().getShell().getParent() != null
                     ? map.get("tab:" + normalize(item.getText())) : null;
             if (tab != null) {
-                // tabs of a dialog without an id of their own (Search: ABAP Object Search ...)
-                Image shown = apply(image, tab, tab.color());
-                applied.put(item, shown);
-                if (shown == image) {
-                    item.getParent().redraw();
-                } else {
+                // Tabs of a dialog without an id of their own (Search: ABAP Object Search, Java
+                // Build Path: Source, Projects ...). Our own copy: such tabs often show an image
+                // that trees share (a source folder, a project), and those stay as they are.
+                Image shown = image(tab.icon(), tab.color());
+                if (shown != null) {
+                    applied.put(item, shown);
                     item.setImage(shown);
                 }
             }
@@ -754,7 +824,10 @@ final class ModernIcons {
             return ours != null ? ours : image;
         }
         if (transplant && !image.isDisposed()) {
-            Image donor = create(target.icon(), color);
+            // a small mark (e.g. next to an input field) stays as small as it was
+            org.eclipse.swt.graphics.Rectangle b = image.getBounds();
+            int side = Math.max(b.width, b.height);
+            Image donor = create(target.icon(), color, side < SIZE && side >= 6 ? side : SIZE);
             if (donor != null) {
                 FolderIcons.Transplant.into(image, donor);
                 done.put(image, key);
@@ -981,7 +1054,11 @@ final class ModernIcons {
     }
 
     private Image create(String icon, String color) {
-        File svg = recolored(icon, color);
+        return create(icon, color, SIZE);
+    }
+
+    private Image create(String icon, String color, int size) {
+        File svg = recolored(icon, color, size);
         if (svg == null) {
             return null;
         }
@@ -995,12 +1072,12 @@ final class ModernIcons {
         }
     }
 
-    /** The Codicon with our color and a size of 16, written once to the state folder. */
-    private File recolored(String icon, String color) {
+    /** The Codicon with our color and a size of 16 (or smaller), written once to the state folder. */
+    private File recolored(String icon, String color, int size) {
         String hex = COLORS.getOrDefault(color, COLORS.get("fg"));
         boolean faded = DISABLED.equals(color);
         File file = new File(cache, icon + "-" + hex.substring(1).toLowerCase(Locale.ROOT)
-                + (faded ? "-a" + DISABLED_OPACITY.substring(2) : "") + ".svg");
+                + (faded ? "-a" + DISABLED_OPACITY.substring(2) : "") + (size != SIZE ? "-s" + size : "") + ".svg");
         if (file.isFile()) {
             return file;
         }
@@ -1015,8 +1092,8 @@ final class ModernIcons {
             int end = svg.indexOf('>');
             if (end > 0) {
                 String head = svg.substring(0, end)
-                        .replaceFirst("\\swidth=\"[^\"]*\"", " width=\"" + SIZE + "\"")
-                        .replaceFirst("\\sheight=\"[^\"]*\"", " height=\"" + SIZE + "\"");
+                        .replaceFirst("\\swidth=\"[^\"]*\"", " width=\"" + size + "\"")
+                        .replaceFirst("\\sheight=\"[^\"]*\"", " height=\"" + size + "\"");
                 svg = head + svg.substring(end);
                 if (faded) {
                     int close = svg.lastIndexOf("</svg>");

@@ -84,9 +84,13 @@ final class NotoSans {
             shell.layout(true, true);
         }
         display.addFilter(SWT.Paint, e -> {
+            if (e.widget instanceof Control c && !c.isDisposed() && fonts.seen.put(c.getShell(), Boolean.TRUE) == null) {
+                fonts.fit(c.getShell()); // first paint of a dialog: its fonts may have changed after it was sized
+            }
             if (e.widget instanceof Control c && c.getData(DONE_KEY) == null) {
                 if (fonts.apply(c)) {
                     c.requestLayout();
+                    fonts.fit(c.getShell());
                 }
             }
         });
@@ -103,6 +107,50 @@ final class NotoSans {
     private NotoSans(Display display) {
         this.display = display;
     }
+
+    /** Dialogs already checked once on their first paint. */
+    private final Map<Shell, Boolean> seen = new java.util.WeakHashMap<>();
+
+    /** Dialogs waiting for fit (one check per burst of font changes). */
+    private final java.util.Set<Shell> fitting = new java.util.HashSet<>();
+
+    /**
+     * Noto Sans is a little taller than the macOS system font. A dialog has computed its size
+     * before its controls are switched (on their first paint), so the last line of text could be
+     * cut off (e.g. "Remember my decision" in "Open Associated Perspective?"). Once its controls
+     * are switched, a dialog grows by what it lacks now, if that is only the few pixels the font
+     * explains; larger differences (a list that would like more rows) stay as they are.
+     */
+    private void fit(Shell shell) {
+        if (shell == null || shell.getParent() == null || !fitting.add(shell)) {
+            return; // main windows keep their size
+        }
+        display.timerExec(30, () -> {
+            fitting.remove(shell);
+            // not getMaximized(): macOS reports a dialog at its natural size as "zoomed"
+            if (shell.isDisposed() || !shell.isVisible()) {
+                return;
+            }
+            org.eclipse.swt.graphics.Rectangle bounds = shell.getBounds();
+            int want = shell.computeSize(shell.getClientArea().width, SWT.DEFAULT, true).y;
+            int lack = want - bounds.height;
+            if (Boolean.getBoolean("de.devprojekte.eclipsestyle.debug")) {
+                System.out.println("FIT '" + shell.getText() + "' " + bounds.height + " -> " + want);
+            }
+            if (lack <= 0 || lack > MAX_GROWTH) {
+                return;
+            }
+            org.eclipse.swt.graphics.Rectangle screen = shell.getMonitor().getClientArea();
+            int height = Math.min(bounds.height + lack, screen.y + screen.height - bounds.y);
+            if (height > bounds.height) {
+                shell.setSize(bounds.width, height);
+                shell.layout(true, true);
+            }
+        });
+    }
+
+    /** The most a dialog grows for the font: a few pixels per line of text. */
+    private static final int MAX_GROWTH = 48;
 
     private void applyTree(Control control) {
         apply(control);

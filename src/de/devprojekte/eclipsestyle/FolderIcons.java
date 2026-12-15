@@ -663,21 +663,31 @@ final class FolderIcons {
                     }
                 }
                 // The target's cache of scaled copies still holds the old picture; it reloads
-                // from the new providers on the next draw.
+                // from the new providers on the next draw. The old copy is kept, not disposed.
                 Field cache = field("cachedImageAtSize");
                 Object cached = cache == null ? null : cache.get(target);
                 if (cached != null) {
-                    java.lang.reflect.Method destroy = cached.getClass().getDeclaredMethod("destroy");
-                    destroy.setAccessible(true);
-                    destroy.invoke(cached);
+                    Field inner = cached.getClass().getDeclaredField("image");
+                    inner.setAccessible(true);
+                    if (inner.get(cached) instanceof Image copy) {
+                        RETIRED.add(copy);
+                        inner.set(cached, null);
+                    }
                 }
             } catch (ReflectiveOperationException | RuntimeException e) {
                 if (DEBUG) {
                     e.printStackTrace();
                 }
             }
-            donor.dispose();
+            // Never released: trees and tables on macOS keep a plain pointer to the native image
+            // they last drew (no reference count). Releasing it now crashed Eclipse when a row's
+            // image was swapped while the tree was on screen (File > New > Project...). The old
+            // pictures stay in memory, a few kilobytes each, and are referenced here so that
+            // SWT does not report them as leaked.
+            RETIRED.add(donor);
         }
+
+        private static final java.util.List<Image> RETIRED = new java.util.ArrayList<>();
 
         private static Field field(String name) {
             try {

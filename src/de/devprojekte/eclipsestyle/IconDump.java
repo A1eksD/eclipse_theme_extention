@@ -56,6 +56,226 @@ final class IconDump {
             });
             return;
         }
+        if (view.startsWith("toggle:")) {
+            // toggle:<dir>: JFace standard dialogs (message with "remember" box, question, input,
+            // error with details, list selection), checked for cut-off text
+            File d = new File(view.substring(7));
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                try (PrintWriter out = new PrintWriter(new java.io.FileWriter(new File(d, "old.txt")))) {
+                    Shell parent = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+                    String text = "Open the Java perspective?\n\nThis perspective is designed to support Java development. It offers a Package Explorer, a Type Hierarchy, and Java-specific navigation actions.";
+                    java.util.List<org.eclipse.jface.window.Window> dialogs = new java.util.ArrayList<>();
+                    dialogs.add(new org.eclipse.jface.dialogs.MessageDialogWithToggle(parent, "Open Associated Perspective?", null, text,
+                            org.eclipse.jface.dialogs.MessageDialog.QUESTION, new String[] { "Open Perspective", "No" }, 0,
+                            "Remember my decision", true));
+                    dialogs.add(new org.eclipse.jface.dialogs.MessageDialog(parent, "Confirm Delete", null,
+                            "Are you sure you want to delete project 'abc' from the workspace?", org.eclipse.jface.dialogs.MessageDialog.CONFIRM,
+                            0, "Delete", "Cancel"));
+                    dialogs.add(new org.eclipse.jface.dialogs.MessageDialog(parent, "Save Resource", null,
+                            "'Main.java' has been modified. Save changes?", org.eclipse.jface.dialogs.MessageDialog.QUESTION_WITH_CANCEL,
+                            0, "Save", "Don't Save", "Cancel"));
+                    dialogs.add(new org.eclipse.jface.dialogs.InputDialog(parent, "Rename Resource", "New name:", "Main.java", null));
+                    dialogs.add(new org.eclipse.jface.dialogs.ErrorDialog(parent, "Problem Occurred", "Building workspace has encountered a problem.",
+                            new org.eclipse.core.runtime.MultiStatus("x", 0, new org.eclipse.core.runtime.IStatus[] {
+                                    new org.eclipse.core.runtime.Status(org.eclipse.core.runtime.IStatus.ERROR, "x", "Errors occurred during the build.") },
+                                    "Errors running builder 'Java Builder' on project 'abc'.", null),
+                            org.eclipse.core.runtime.IStatus.ERROR));
+                    dialogs.add(new org.eclipse.ui.dialogs.ListSelectionDialog(parent, new String[] { "abc", "dbgtest" },
+                            org.eclipse.jface.viewers.ArrayContentProvider.getInstance(), new org.eclipse.jface.viewers.LabelProvider(),
+                            "Select the projects to close:"));
+                    dialogs.add(new org.eclipse.jface.dialogs.MessageDialogWithToggle(parent, "Confirm Exit", null, "Exit Eclipse IDE?",
+                            org.eclipse.jface.dialogs.MessageDialog.QUESTION, new String[] { "Exit", "Cancel" }, 0,
+                            "Always exit without prompt", false));
+                    for (int i = 0; i < dialogs.size(); i++) {
+                        org.eclipse.jface.window.Window dialog = dialogs.get(i);
+                        dialog.setBlockOnOpen(false);
+                        dialog.open();
+                        if (dialog instanceof org.eclipse.jface.dialogs.ErrorDialog err) {
+                            java.lang.reflect.Method toggle = org.eclipse.jface.dialogs.ErrorDialog.class.getDeclaredMethod("toggleDetailsArea");
+                            toggle.setAccessible(true);
+                            toggle.invoke(err);
+                        }
+                        long until = System.currentTimeMillis() + 1500;
+                        while (System.currentTimeMillis() < until) {
+                            if (!display.readAndDispatch()) {
+                                Thread.sleep(20);
+                            }
+                        }
+                        Shell shell = dialog.getShell();
+                        out.println("= " + i + " " + shell.getText() + " " + shell.getBounds());
+                        clips(shell, "std " + shell.getText(), out);
+                        shotTo(shell, new File(d, String.format("t%02d.png", i)).getPath());
+                        if (Boolean.getBoolean("de.devprojekte.eclipsestyle.hold")) {
+                            System.out.println("HOLD " + i + " " + shell.getBounds());
+                            long hold = System.currentTimeMillis() + 4000;
+                            while (System.currentTimeMillis() < hold) {
+                                if (!display.readAndDispatch()) {
+                                    Thread.sleep(20);
+                                }
+                            }
+                        }
+                        dialog.close();
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+                System.out.println("DEMO shown toggle");
+            });
+            return;
+        }
+        if (view.startsWith("debug:")) {
+            // debug:<dir>: Java project dbgtest (on disk already) in the workspace, a breakpoint in
+            // Main, a debug launch; once suspended the debug views are listed and shot.
+            File d = new File(view.substring(6));
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                try {
+                    PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
+                    Object ws = rcall(cls("org.eclipse.core.resources", "org.eclipse.core.resources.ResourcesPlugin"), "getWorkspace");
+                    Object project = rcall(rcall(ws, "getRoot"), "getProject", "dbgtest");
+                    if (!(Boolean) rcall(project, "exists")) {
+                        rcall(project, "create", (Object) null);
+                    }
+                    rcall(project, "open", (Object) null);
+                    rcall(project, "build", 6, null); // full build
+                    Object file = rcall(project, "getFile", "src/Main.java");
+                    rcall(cls("org.eclipse.jdt.debug", "org.eclipse.jdt.debug.core.JDIDebugModel"), "createLineBreakpoint",
+                            file, "Main", 10, -1, -1, 0, true, null);
+                    Object debug = rcall(cls("org.eclipse.debug.core", "org.eclipse.debug.core.DebugPlugin"), "getDefault");
+                    Object expressions = rcall(debug, "getExpressionManager");
+                    rcall(expressions, "addExpression", rcall(expressions, "newWatchExpression", "count * 2"));
+                    Object manager = rcall(debug, "getLaunchManager");
+                    Object type = rcall(manager, "getLaunchConfigurationType", "org.eclipse.jdt.launching.localJavaApplication");
+                    Object config = rcall(type, "newInstance", null, "dbgtest");
+                    rcall(config, "setAttribute", "org.eclipse.jdt.launching.PROJECT_ATTR", "dbgtest");
+                    rcall(config, "setAttribute", "org.eclipse.jdt.launching.MAIN_TYPE", "Main");
+                    Object launch = rcall(config, "launch", "debug", null);
+                    debugViews(display, launch, 0, d, out, new int[] { 0 });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
+        if (view.startsWith("wizdeep:")) {
+            // wizdeep:<dir>|wizardId:pages,...: opens each new wizard and walks <pages> pages with Next
+            String[] parts = view.substring(8).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                try {
+                    PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
+                    wizDeep(display, parts[1].split(","), 0, d, out, new int[] { 0 });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
+        if (view.startsWith("props:")) {
+            // props:<dir>|<project>: every property page of a project on its own
+            String[] parts = view.substring(6).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                try {
+                    PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
+                    Object root = org.eclipse.core.runtime.Platform.getBundle("org.eclipse.core.resources")
+                            .loadClass("org.eclipse.core.resources.ResourcesPlugin").getMethod("getWorkspace").invoke(null);
+                    root = root.getClass().getMethod("getRoot").invoke(root);
+                    Object project = root.getClass().getMethod("getProject", String.class).invoke(root, parts[1]);
+                    org.eclipse.core.runtime.IAdaptable element = (org.eclipse.core.runtime.IAdaptable) project;
+                    Shell parent = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+                    org.eclipse.jface.preference.PreferenceDialog all = org.eclipse.ui.dialogs.PreferencesUtil
+                            .createPropertyDialogOn(parent, element, null, null, null);
+                    java.util.List<String> ids = new java.util.ArrayList<>();
+                    for (org.eclipse.jface.preference.IPreferenceNode node : all.getPreferenceManager()
+                            .getElements(org.eclipse.jface.preference.PreferenceManager.PRE_ORDER)) {
+                        ids.add(node.getId());
+                    }
+                    all.close();
+                    out.println("pages " + ids.size());
+                    propPages(display, parent, element, ids, 0, d, out, new int[] { 0 });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
+        if (view.equals("newproj")) {
+            // newproj: File > New > Project..., then opens every category of its tree (crash test)
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(9000, () -> {
+                display.timerExec(3000, () -> {
+                    for (Shell s : display.getShells()) {
+                        System.out.println("DEMO shell '" + s.getText() + "'");
+                        expandAll(s);
+                    }
+                    System.out.println("DEMO shown newproj");
+                    for (int k = 1; k <= 20; k++) { // redraw and resize the dialog again and again
+                        int step = k;
+                        display.timerExec(300 * k, () -> {
+                            for (Shell s : display.getShells()) {
+                                if (s.getText().startsWith("New")) {
+                                    org.eclipse.swt.graphics.Point size = s.getSize();
+                                    s.setSize(size.x + (step % 2 == 0 ? 7 : -7), size.y);
+                                    s.redraw(0, 0, size.x, size.y, true);
+                                    s.update();
+                                }
+                            }
+                            if (step == 20) {
+                                System.out.println("DEMO newproj survived");
+                            }
+                        });
+                    }
+                });
+                try {
+                    Object action = org.eclipse.core.runtime.Platform.getBundle("org.eclipse.ui.ide")
+                            .loadClass("org.eclipse.ui.actions.NewProjectAction")
+                            .getConstructor(org.eclipse.ui.IWorkbenchWindow.class)
+                            .newInstance(org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow());
+                    ((org.eclipse.jface.action.IAction) action).run();
+                } catch (ReflectiveOperationException | RuntimeException ex) {
+                    System.out.println("DEMO newproj failed " + ex);
+                }
+            });
+            return;
+        }
+        if (view.startsWith("newwiz:")) {
+            // newwiz:<dir>: New dialog with all categories open, then the first page of every
+            // project wizard; lists all images that are still Eclipse's own.
+            File d = new File(view.substring(7));
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                java.util.Set<Shell> before = new java.util.HashSet<>(java.util.Arrays.asList(display.getShells()));
+                display.timerExec(3000, () -> {
+                    for (Shell sh : display.getShells()) {
+                        if (!before.contains(sh) && sh.isVisible()) {
+                            try {
+                                newWizard(display, sh, d);
+                            } catch (Exception ex) {
+                                ex.printStackTrace();
+                            }
+                            return;
+                        }
+                    }
+                    System.out.println("DEMO shown (no dialog)");
+                });
+                try {
+                    org.eclipse.ui.PlatformUI.getWorkbench().getService(org.eclipse.ui.handlers.IHandlerService.class)
+                            .executeCommand("org.eclipse.ui.newWizard", null);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
         if (view.startsWith("prefs:")) {
             // prefs:<dir>: opens every preference page on its own, lists its links and old images.
             File d = new File(view.substring(6));
@@ -66,6 +286,11 @@ final class IconDump {
                     PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
                     java.util.List<org.eclipse.jface.preference.IPreferenceNode> nodes = org.eclipse.ui.PlatformUI.getWorkbench()
                             .getPreferenceManager().getElements(org.eclipse.jface.preference.PreferenceManager.PRE_ORDER);
+                    String only = System.getProperty("de.devprojekte.eclipsestyle.pages");
+                    if (only != null) { // only the pages whose id contains one of these words
+                        nodes = nodes.stream().filter(node -> java.util.Arrays.stream(only.split(","))
+                                .anyMatch(w -> node.getId().toLowerCase().contains(w))).toList();
+                    }
                     prefPages(display, nodes, 0, d, out, new int[] { 0 });
                 } catch (Exception ex) {
                     ex.printStackTrace();
@@ -1058,6 +1283,424 @@ final class IconDump {
         }
     }
 
+    private static org.eclipse.swt.widgets.Tree firstTree(Control c) {
+        if (c instanceof org.eclipse.swt.widgets.Tree t && t.isVisible()) {
+            return t;
+        }
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                org.eclipse.swt.widgets.Tree t = firstTree(child);
+                if (t != null) {
+                    return t;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static org.eclipse.swt.widgets.Button button(Control c, String label) {
+        if (c instanceof org.eclipse.swt.widgets.Button b && b.getText().replace("&", "").contains(label)) {
+            return b;
+        }
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                org.eclipse.swt.widgets.Button b = button(child, label);
+                if (b != null) {
+                    return b;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void expandAll(org.eclipse.swt.widgets.Tree tree, org.eclipse.swt.widgets.TreeItem[] items, int depth) {
+        for (org.eclipse.swt.widgets.TreeItem item : items) {
+            if (item.getItemCount() > 0 && depth < 3) {
+                org.eclipse.swt.widgets.Event e = new org.eclipse.swt.widgets.Event();
+                e.item = item;
+                tree.notifyListeners(SWT.Expand, e);
+                item.setExpanded(true);
+                expandAll(tree, item.getItems(), depth + 1);
+            }
+        }
+    }
+
+    private static void rowsDeep(org.eclipse.swt.widgets.TreeItem[] items, String where, File dir, PrintWriter out, int[] n,
+            java.util.List<org.eclipse.swt.widgets.TreeItem> projects) {
+        for (org.eclipse.swt.widgets.TreeItem item : items) {
+            old(item.getImage(), where + " row " + item.getText(), item.getData(), dir, out, n);
+            if (item.getItemCount() == 0 && item.getText().contains("Project")) {
+                projects.add(item);
+            }
+            rowsDeep(item.getItems(), where + " > " + item.getText(), dir, out, n, projects);
+        }
+    }
+
+    private static void newWizard(Display display, Shell shell, File dir) throws Exception {
+        PrintWriter out = new PrintWriter(new File(dir, "old.txt"), "UTF-8");
+        int[] n = { 0 };
+        org.eclipse.swt.widgets.Tree tree = firstTree(shell);
+        expandAll(tree, tree.getItems(), 0);
+        display.timerExec(800, () -> expandAll(tree, tree.getItems(), 0));
+        display.timerExec(2000, () -> {
+            ModernIcons.scanNow(shell);
+            display.timerExec(800, () -> {
+                java.util.List<org.eclipse.swt.widgets.TreeItem> projects = new java.util.ArrayList<>();
+                rowsDeep(tree.getItems(), "new", dir, out, n, projects);
+                oldControls(shell, "new", dir, out, n);
+                shotTo(shell, new File(dir, "w00.png").getPath());
+                out.println("= tree, " + projects.size() + " project wizards");
+                out.flush();
+                wizardPages(display, shell, tree, projects, 0, dir, out, n);
+            });
+        });
+    }
+
+    private static void wizardPages(Display display, Shell shell, org.eclipse.swt.widgets.Tree tree,
+            java.util.List<org.eclipse.swt.widgets.TreeItem> projects, int i, File dir, PrintWriter out, int[] n) {
+        if (i >= projects.size() || shell.isDisposed()) {
+            out.close();
+            if (!shell.isDisposed()) {
+                shell.close();
+            }
+            System.out.println("DEMO shown newwiz");
+            return;
+        }
+        org.eclipse.swt.widgets.TreeItem item = projects.get(i);
+        String name = item.isDisposed() ? "?" : item.getText();
+        try {
+            tree.setSelection(item);
+            org.eclipse.swt.widgets.Event e = new org.eclipse.swt.widgets.Event();
+            e.item = item;
+            tree.notifyListeners(SWT.Selection, e);
+            org.eclipse.swt.widgets.Button next = button(shell, "Next");
+            if (next == null || !next.isEnabled()) {
+                out.println("- no next for " + name);
+                wizardPages(display, shell, tree, projects, i + 1, dir, out, n);
+                return;
+            }
+            next.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+        } catch (RuntimeException ex) {
+            out.println("- failed " + name + " " + ex);
+            wizardPages(display, shell, tree, projects, i + 1, dir, out, n);
+            return;
+        }
+        display.timerExec(2500, () -> {
+            if (shell.isDisposed()) {
+                return;
+            }
+            ModernIcons.scanNow(shell);
+            display.timerExec(700, () -> {
+                if (shell.isDisposed()) {
+                    return;
+                }
+                oldControls(shell, "wiz " + name, dir, out, n);
+                oldRows(shell, "wiz " + name, dir, out, n);
+                clips(shell, "wiz " + name, out);
+                shotTo(shell, new File(dir, String.format("w%02d.png", i + 1)).getPath());
+                out.println("= " + (i + 1) + " " + name + " | " + shell.getText());
+                out.flush();
+                org.eclipse.swt.widgets.Button back = button(shell, "Back");
+                if (back != null && back.isEnabled()) {
+                    back.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                }
+                display.timerExec(1200, () -> wizardPages(display, shell, tree, projects, i + 1, dir, out, n));
+            });
+        });
+    }
+
+    private static void wizDeep(Display display, String[] specs, int i, File dir, PrintWriter out, int[] n) {
+        if (i >= specs.length) {
+            out.close();
+            System.out.println("DEMO shown wizdeep");
+            return;
+        }
+        String id = specs[i].split(":")[0];
+        int pages = Integer.parseInt(specs[i].split(":")[1]);
+        org.eclipse.jface.wizard.WizardDialog dialog;
+        try {
+            org.eclipse.ui.wizards.IWizardDescriptor desc = org.eclipse.ui.PlatformUI.getWorkbench()
+                    .getNewWizardRegistry().findWizard(id);
+            org.eclipse.ui.IWorkbenchWizard wizard = desc.createWizard();
+            wizard.init(org.eclipse.ui.PlatformUI.getWorkbench(), org.eclipse.jface.viewers.StructuredSelection.EMPTY);
+            dialog = new org.eclipse.jface.wizard.WizardDialog(
+                    org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell(), wizard);
+            dialog.setBlockOnOpen(false);
+            dialog.open();
+        } catch (Exception | LinkageError ex) {
+            out.println("- wizard failed " + id + " " + ex);
+            wizDeep(display, specs, i + 1, dir, out, n);
+            return;
+        }
+        wizStep(display, dialog, id, 0, pages, specs, i, dir, out, n);
+    }
+
+    private static void wizStep(Display display, org.eclipse.jface.wizard.WizardDialog dialog, String id, int page,
+            int pages, String[] specs, int i, File dir, PrintWriter out, int[] n) {
+        display.timerExec(2500, () -> {
+            Shell shell = dialog.getShell();
+            if (shell == null || shell.isDisposed()) {
+                wizDeep(display, specs, i + 1, dir, out, n);
+                return;
+            }
+            ModernIcons.scanNow(shell);
+            display.timerExec(700, () -> {
+                if (shell.isDisposed()) {
+                    wizDeep(display, specs, i + 1, dir, out, n);
+                    return;
+                }
+                String name = id.substring(id.lastIndexOf('.') + 1) + "#" + page;
+                out.println("= " + name + " | " + dialog.getCurrentPage().getName());
+                oldControls(shell, "wiz " + name, dir, out, n);
+                oldRows(shell, "wiz " + name, dir, out, n);
+                clips(shell, "wiz " + name, out);
+                shotTo(shell, new File(dir, String.format("x%02d-%d.png", i, page)).getPath());
+                out.flush();
+                org.eclipse.swt.widgets.Button next = button(shell, "Next");
+                if (page + 1 < pages && next != null && !next.isEnabled()) {
+                    fillName(shell); // a name so that Next opens (nothing is created without Finish)
+                }
+                org.eclipse.swt.widgets.Button simple = button(shell, "simple project");
+                if (simple != null && !simple.getSelection()) { // Maven: no archetype page (would go online)
+                    simple.setSelection(true);
+                    simple.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                }
+                if (page + 1 < pages && next != null && next.isEnabled()) {
+                    next.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                    wizStep(display, dialog, id, page + 1, pages, specs, i, dir, out, n);
+                } else {
+                    org.eclipse.swt.widgets.Button cancel = button(shell, "Cancel");
+                    if (cancel != null) { // lets the wizard remove what it prepared (JDT: the new project)
+                        cancel.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+                    }
+                    if (!shell.isDisposed()) {
+                        dialog.close();
+                    }
+                    display.timerExec(500, () -> wizDeep(display, specs, i + 1, dir, out, n));
+                }
+            });
+        });
+    }
+
+    private static final String[] DEBUG_VIEWS = { "org.eclipse.debug.ui.DebugView", "org.eclipse.debug.ui.VariableView",
+            "org.eclipse.debug.ui.BreakpointView", "org.eclipse.debug.ui.ExpressionView", "org.eclipse.ui.console.ConsoleView",
+            "org.eclipse.jdt.debug.ui.DisplayView" };
+
+    /** Waits for the launch to stop at the breakpoint (up to 20 s), then lists the debug views. */
+    private static void debugViews(Display display, Object launch, int tries, File dir, PrintWriter out, int[] n) {
+        boolean suspended = false;
+        try {
+            Object target = rcall(launch, "getDebugTarget");
+            if (target != null) {
+                for (Object thread : (Object[]) rcall(target, "getThreads")) {
+                    suspended |= (Boolean) rcall(thread, "isSuspended");
+                }
+            }
+        } catch (Exception ex) {
+            out.println("- launch " + ex);
+        }
+        if (!suspended && tries < 40) {
+            display.timerExec(500, () -> debugViews(display, launch, tries + 1, dir, out, n));
+            return;
+        }
+        out.println("suspended " + suspended);
+        debugView(display, launch, 0, dir, out, n);
+    }
+
+    private static void debugView(Display display, Object launch, int i, File dir, PrintWriter out, int[] n) {
+        if (i >= DEBUG_VIEWS.length) {
+            try {
+                rcall(launch, "terminate");
+            } catch (Exception ex) {
+                // ends with Eclipse
+            }
+            Shell main = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+            ModernIcons.scanNow(main);
+            out.println("= dbg main window");
+            oldControls(main, "dbg main", dir, out, n);
+            out.close();
+            System.out.println("DEMO shown debug");
+            return;
+        }
+        String id = DEBUG_VIEWS[i];
+        try {
+            org.eclipse.ui.IWorkbenchPage page = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+            org.eclipse.ui.IViewPart part = page.showView(id);
+            if (id.endsWith("DebugView") || id.endsWith("VariableView")) {
+                display.timerExec(1500, () -> expandViewTree(part));
+            }
+        } catch (Exception ex) {
+            out.println("- view " + id + " " + ex);
+        }
+        display.timerExec(3000, () -> {
+            try {
+                Shell shell = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+                org.eclipse.swt.custom.CTabFolder stack = stackOf(shell, id);
+                if (stack != null) {
+                    ModernIcons.scanNow(stack);
+                    String where = "dbg " + id.substring(id.lastIndexOf('.') + 1);
+                    out.println("= " + where);
+                    oldControls(stack, where, dir, out, n);
+                    oldRows(stack, where, dir, out, n);
+                }
+                shotTo(shell, new File(dir, String.format("g%02d.png", i)).getPath());
+                out.flush();
+            } catch (Exception ex) {
+                out.println("- dump " + id + " " + ex);
+            }
+            debugView(display, launch, i + 1, dir, out, n);
+        });
+    }
+
+    private static void expandViewTree(org.eclipse.ui.IViewPart part) {
+        Object viewer = part.getAdapter(org.eclipse.jface.viewers.Viewer.class);
+        if (viewer == null) {
+            try {
+                viewer = rcall(part, "getViewer");
+            } catch (Exception ex) {
+                return;
+            }
+        }
+        if (viewer instanceof org.eclipse.jface.viewers.AbstractTreeViewer tree) {
+            tree.expandToLevel(3);
+        }
+    }
+
+    private static Class<?> cls(String bundle, String name) throws ClassNotFoundException {
+        return org.eclipse.core.runtime.Platform.getBundle(bundle).loadClass(name);
+    }
+
+    /** Calls a public method by name and number of arguments (static when target is a Class). */
+    private static Object rcall(Object target, String name, Object... args) throws Exception {
+        Class<?> c = target instanceof Class<?> k ? k : target.getClass();
+        for (java.lang.reflect.Method m : c.getMethods()) {
+            if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                Class<?>[] types = m.getParameterTypes();
+                boolean fits = true;
+                for (int k = 0; k < types.length && fits; k++) {
+                    fits = args[k] == null ? !types[k].isPrimitive() : box(types[k]).isInstance(args[k]);
+                }
+                if (fits) {
+                    m.setAccessible(true);
+                    return m.invoke(target instanceof Class<?> ? null : target, args);
+                }
+            }
+        }
+        throw new NoSuchMethodException(c.getName() + "." + name + "/" + args.length);
+    }
+
+    private static Class<?> box(Class<?> t) {
+        return t == int.class ? Integer.class : t == boolean.class ? Boolean.class : t == long.class ? Long.class : t;
+    }
+
+    /**
+     * Texts that are cut off: a label, button or link smaller than it needs (by height; by width
+     * only for buttons), or a control that reaches past the bottom of its parent.
+     */
+    static void clips(Control c, String where, PrintWriter out) {
+        if (!c.isVisible()) {
+            return;
+        }
+        String text = c instanceof org.eclipse.swt.widgets.Button b ? b.getText()
+                : c instanceof org.eclipse.swt.widgets.Label l ? l.getText()
+                : c instanceof org.eclipse.swt.widgets.Link l ? l.getText()
+                : c instanceof org.eclipse.swt.custom.CLabel l ? l.getText() : null;
+        org.eclipse.swt.graphics.Rectangle b = c.getBounds();
+        if (text != null && !text.isBlank() && b.width > 0 && b.height > 0) {
+            boolean wrap = (c.getStyle() & SWT.WRAP) != 0 || c instanceof org.eclipse.swt.widgets.Link;
+            org.eclipse.swt.graphics.Point want = c.computeSize(wrap ? b.width : SWT.DEFAULT, SWT.DEFAULT);
+            boolean low = b.height < want.y - 1;
+            boolean narrow = c instanceof org.eclipse.swt.widgets.Button && b.width < want.x - 2;
+            if (low || narrow) {
+                out.println("CLIP " + where + " " + c.getClass().getSimpleName() + " '" + text.replace("\n", " ").trim()
+                        + "' is " + b.width + "x" + b.height + " needs " + want.x + "x" + want.y);
+            }
+        }
+        Composite parent = c.getParent();
+        if (parent != null && !(parent instanceof org.eclipse.swt.custom.ScrolledComposite) && !(c instanceof Shell)
+                && text != null && !text.isBlank()) {
+            org.eclipse.swt.graphics.Rectangle area = parent.getClientArea();
+            if (b.y < area.height && b.y + b.height > area.height + 1) {
+                out.println("CLIP " + where + " " + c.getClass().getSimpleName() + " '" + text.replace("\n", " ").trim()
+                        + "' ends at " + (b.y + b.height) + " in a parent of " + area.height);
+            }
+        }
+        if (c instanceof Composite k && !(c instanceof org.eclipse.swt.widgets.Table)
+                && !(c instanceof org.eclipse.swt.widgets.Tree)) {
+            for (Control child : k.getChildren()) {
+                clips(child, where, out);
+            }
+        }
+    }
+
+    /** Prints bounds, preferred size and font of a control tree (clipping check). */
+    static void sizes(Control c, int depth) {
+        org.eclipse.swt.graphics.Point want = c.computeSize(SWT.DEFAULT, SWT.DEFAULT);
+        System.out.println("SIZE " + "  ".repeat(depth) + c.getClass().getSimpleName() + " " + c.getBounds() + " want=" + want
+                + " font=" + c.getFont().getFontData()[0].getName() + "/" + c.getFont().getFontData()[0].getHeight()
+                + (c instanceof org.eclipse.swt.widgets.Button b ? " '" + b.getText() + "'" : "")
+                + (c instanceof org.eclipse.swt.widgets.Label l ? " '" + l.getText().replace("\n", " ").substring(0, Math.min(20, l.getText().length())) + "'" : ""));
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                sizes(child, depth + 1);
+            }
+        }
+    }
+
+    private static boolean fillName(Control c) {
+        if (c instanceof org.eclipse.swt.widgets.Text t && t.isVisible() && t.getEditable() && t.getText().isEmpty()) {
+            t.setText("themetest");
+            return true;
+        }
+        if (c instanceof org.eclipse.swt.widgets.Composite comp) {
+            for (Control child : comp.getChildren()) {
+                if (fillName(child)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void propPages(Display display, Shell parent, org.eclipse.core.runtime.IAdaptable element,
+            java.util.List<String> ids, int i, File dir, PrintWriter out, int[] n) {
+        if (i >= ids.size()) {
+            out.close();
+            System.out.println("DEMO shown props");
+            return;
+        }
+        String id = ids.get(i);
+        org.eclipse.jface.preference.PreferenceDialog dialog = null;
+        try {
+            dialog = org.eclipse.ui.dialogs.PreferencesUtil.createPropertyDialogOn(parent, element, id, new String[] { id }, null);
+            dialog.setBlockOnOpen(false);
+            dialog.open();
+        } catch (RuntimeException ex) {
+            out.println("- page failed " + id + " " + ex);
+        }
+        org.eclipse.jface.preference.PreferenceDialog shown = dialog;
+        display.timerExec(900, () -> {
+            if (shown != null && shown.getShell() != null && !shown.getShell().isDisposed()) {
+                ModernIcons.scanNow(shown.getShell());
+                display.timerExec(400, () -> {
+                    Shell shell = shown.getShell();
+                    if (shell != null && !shell.isDisposed()) {
+                        out.println("= " + i + " " + id + " " + shell.getText());
+                        oldControls(shell, "prop " + id.substring(id.lastIndexOf('.') + 1), dir, out, n);
+                        clips(shell, "prop " + id.substring(id.lastIndexOf('.') + 1), out);
+                        oldRows(shell, "prop " + id.substring(id.lastIndexOf('.') + 1), dir, out, n);
+                        shotTo(shell, new File(dir, String.format("q%03d.png", i)).getPath());
+                        out.flush();
+                        shown.close();
+                    }
+                    display.timerExec(200, () -> propPages(display, parent, element, ids, i + 1, dir, out, n));
+                });
+            } else {
+                propPages(display, parent, element, ids, i + 1, dir, out, n);
+            }
+        });
+    }
+
     private static void prefPages(Display display, java.util.List<org.eclipse.jface.preference.IPreferenceNode> nodes, int i,
             File dir, PrintWriter out, int[] n) {
         if (i >= nodes.size()) {
@@ -1084,6 +1727,7 @@ final class IconDump {
                     if (shell != null && !shell.isDisposed()) {
                         out.println("= " + i + " " + id + " " + shell.getText());
                         oldControls(shell, "pref " + id.substring(id.lastIndexOf('.') + 1), dir, out, n);
+                        clips(shell, "pref " + id.substring(id.lastIndexOf('.') + 1), out);
                         shotTo(shell, new File(dir, String.format("p%03d.png", i)).getPath());
                         out.flush();
                         shown.close();
@@ -1145,6 +1789,7 @@ final class IconDump {
                     String where = "dlg " + commands[i].substring(commands[i].lastIndexOf('.') + 1);
                     oldControls(shell, where, dir, out, n);
                     oldRows(shell, where, dir, out, n);
+                    clips(shell, where, out);
                     shotTo(shell, new File(dir, String.format("d%02d.png", i)).getPath());
                     out.println("= " + i + " " + commands[i] + " " + shell.getText());
                     out.flush();
@@ -1213,6 +1858,12 @@ final class IconDump {
         }
         org.eclipse.ui.IViewPart shown = part;
         display.timerExec(1200, () -> {
+            if (shown != null && Integer.getInteger("de.devprojekte.eclipsestyle.dumpdelay", 0) > 0) {
+                org.eclipse.swt.custom.CTabFolder early = stackOf(shown.getSite().getShell(), desc.getId());
+                ModernIcons.scanNow(early);
+            }
+        });
+        display.timerExec(1200 + Integer.getInteger("de.devprojekte.eclipsestyle.dumpdelay", 0), () -> {
             if (shown != null) {
                 String where = "view " + desc.getId();
                 try {
@@ -1240,6 +1891,21 @@ final class IconDump {
             out.flush();
             sweepViews(display, all, i + 1, to, dir, out, n);
         });
+    }
+
+    private static void expandAll(org.eclipse.swt.widgets.Control c) {
+        if (c instanceof org.eclipse.swt.widgets.Tree tree) {
+            for (org.eclipse.swt.widgets.TreeItem item : tree.getItems()) {
+                org.eclipse.swt.widgets.Event e = new org.eclipse.swt.widgets.Event();
+                e.item = item;
+                tree.notifyListeners(SWT.Expand, e);
+                item.setExpanded(true);
+            }
+        } else if (c instanceof org.eclipse.swt.widgets.Composite comp) {
+            for (org.eclipse.swt.widgets.Control child : comp.getChildren()) {
+                expandAll(child);
+            }
+        }
     }
 
     /** The view stack whose selected tab is the view with this id. */
@@ -1308,7 +1974,7 @@ final class IconDump {
             }
         }
         org.eclipse.swt.graphics.Rectangle b = image.getBounds();
-        return "size=" + b.width + "x" + b.height;
+        return "size=" + b.width + "x" + b.height + " pixels:" + ModernIcons.pixelKey(image);
     }
 
     private static void oldMenu(org.eclipse.swt.widgets.Menu menu, String path, File dir, PrintWriter out, int[] n,
@@ -1347,6 +2013,9 @@ final class IconDump {
         if (c instanceof ToolBar bar) {
             for (ToolItem item : bar.getItems()) {
                 old(item.getImage(), where + " tool " + item.getToolTipText(), item.getData(), dir, out, n);
+                if (!item.isEnabled() && item.getDisabledImage() != null) {
+                    old(item.getDisabledImage(), where + " tool(disabled) " + item.getToolTipText(), item.getData(), dir, out, n);
+                }
             }
         }
         if (c instanceof org.eclipse.swt.widgets.Button b) {

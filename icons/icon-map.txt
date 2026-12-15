@@ -396,6 +396,65 @@ menu:system explorer = folder-opened
 menu:quick search dialog = search
 menu:search view = search
 
+# New dialog: wizards whose name has no word of the fallback list (ABAP object types, Web Dynpro)
+com.sap.wbobj.atc.chkotyp.ui.wizard = checklist blue
+com.sap.wbobj.atc.chkvtyp.ui.wizard = checklist blue
+com.sap.adt.bct.smbctyp.ui.wizard = settings-gear
+com.sap.adt.event.binding.ui.wizard = link purple
+com.sap.adt.conn.eventconsumptionmodel.ui.wizard = broadcast purple
+com.sap.adt.event.object.ui.wizard = symbol-event purple
+com.sap.adt.soap.provider.model.ui.wizard = globe blue
+com.sap.adt.cloud.com.sco1.ui.wizards.Sco1Wizard = arrow-swap
+com.sap.adt.iam.suso.ui.wizards.AddAuthFieldWizard = key amber
+com.sap.adt.cloud.iam.sia1.ui.wizards.Sia1Wizard = book
+com.sap.adt.cloud.iam.sia7.ui.wizards.Sia7Wizard = book
+com.sap.adt.cloud.iam.sia6.ui.wizards.Sia6Wizard = shield
+com.sap.adt.cloud.iam.sia5.ui.wizards.Sia5Wizard = key amber
+com.sap.adt.cds.aspect.ui.editor.wizard = symbol-structure purple
+com.sap.adt.cds.viewcache.ui.editor.wizard = database
+com.sap.adt.cds.entitybuffer.ui.editor.wizard = database
+com.sap.adt.cds.entityIndex.ui.editor.wizard = list-ordered
+com.sap.adt.cds.ddlx.ui.editor.wizard = symbol-property
+com.sap.adt.cds.viewcache.static.ui.editor.wizard = database
+com.sap.adt.ddic.view.ui.wizards.NewViewWizard = table
+com.sap.adt.ddic.enqu.ui.wizards.NewEnquWizard = lock amber
+com.sap.mts.consumerfactory.ui.consumerfactorywizard = server-process
+com.sap.mts.consumermapping.ui.ConsumerMappingWizard = arrow-swap
+com.sap.mts.contractdefinition.ui.contractDefinition = file-text
+com.sap.mts.contractimpl.ui.ContractImplWizard = file-code
+com.sap.mts.operationmapping.ui.OperationMapWizard = arrow-swap
+com.sap.mts.rfcconsumer.ui.rfcconsumerwizard = plug
+com.sap.adt.extensibility.predefinedfield.ui.wizard = symbol-field
+com.sap.adt.hta.hdi.ui.newWizards.NewHDINamespaceWizard = symbol-namespace
+com.sap.adt.featuretoggle.ui.wizard = symbol-boolean
+com.sap.adt.number.range.object.ui.wizard = symbol-numeric
+com.sap.adt.api.catalog.ui.wizard = library
+com.sap.adt.setgetparameters.ui.wizards.NewSetGetParameterWizard = symbol-parameter
+com.sap.adt.sfw.featuretoggle.ui.wizard = symbol-boolean
+com.sap.adt.wda.appl.ui.newapplicationwizard = window blue
+com.sap.adt.wda.configuration.ui.applicationconfwizard = settings-gear
+com.sap.adt.wda.view.ui.componentCreationwizard = extensions blue
+com.sap.adt.wda.configuration.ui.componentconfwizard = settings-gear
+com.sap.adt.wda.controller.ui.customController_Creationwizard = circuit-board
+com.sap.adt.wda.fpm.app.wizard = layout blue
+com.sap.adt.wda.view.ui.viewCreationwizard = layout-panel
+com.sap.adt.wda.view.ui.windowCreationwizard = window
+org.eclipse.jdt.debug.ui.snippetEditor.NewSnippetFileCreationWizard = notebook
+# New ABAP Project: the systems of the SAP Logon list
+type:SystemConfigurationWritable = server-environment blue
+# Main toolbar while a Java editor is active; Display view
+org.eclipse.jdt.ui.edit.text.java.toggleBreadcrumb = list-tree
+org.eclipse.jdt.ui.edit.text.java.toggleMarkOccurrences = edit yellow
+org.eclipse.mylyn.java.ui.editor.folding.auto = fold
+org.eclipse.jdt.debug.ui.displayViewToolbar.Display = debug-console
+# Project > Properties: Builders, Task Repository
+type:BuildCommand = tools
+# Expressions view: watch expressions and the "Add new expression" row
+type:WatchExpression = eye
+type:AddNewExpressionElement = add
+type:TaskRepository = repo blue
+type:SystemConfiguration = server-environment blue
+
 # ---------------------------------------------------------------- view menus (the "..." menu of a view)
 # Entries without an id: action:<class>/<label without number> or action:<class> (any label)
 # Debug view > Layout
@@ -442,6 +501,12 @@ tab:file search = go-to-file
 tab:task search = tasklist purple
 tab:git search = git-commit orange
 tab:java search = coffee amber
+# Java Build Path (project properties, second page of the Java Project wizard)
+tab:source = root-folder blue
+tab:projects = project
+tab:libraries = library
+tab:order and export = arrow-swap
+tab:module dependencies = package
 tip:check all = check-all
 tip:uncheck all = clear-all
 tip:update milestones and labels = refresh
@@ -473,6 +538,12 @@ type:DisplayItem = window
 
 # Message symbols in front of hints and links (preference pages, dialog message areas, wizards)
 # and the task/problem markers: modern info, warning and error symbols
+# Small marks next to input fields (Install: "Work with")
+registry:org.eclipse.jface/org.eclipse.jface.fieldassist.FieldDecorationRegistry/DEC_INFORMATION = info blue
+registry:org.eclipse.jface/org.eclipse.jface.fieldassist.FieldDecorationRegistry/DEC_WARNING = warning amber
+registry:org.eclipse.jface/org.eclipse.jface.fieldassist.FieldDecorationRegistry/DEC_ERROR = error red
+registry:org.eclipse.jface/org.eclipse.jface.fieldassist.FieldDecorationRegistry/DEC_ERRORQUICKFIX = error red
+registry:org.eclipse.jface/org.eclipse.jface.fieldassist.FieldDecorationRegistry/DEC_CONTENT_PROPOSAL = lightbulb amber
 registry:org.eclipse.jface/org.eclipse.jface.resource.JFaceResources/dialog_messasge_info_image = info blue
 registry:org.eclipse.jface/org.eclipse.jface.resource.JFaceResources/dialog_messasge_warning_image = warning amber
 registry:org.eclipse.jface/org.eclipse.jface.resource.JFaceResources/dialog_message_error_image = error red
@@ -506,6 +577,11 @@ label:start = play green
 label:continue = debug-continue green
 label:skip = debug-step-over
 label:system explorer = folder-opened
+label:recorder target file = go-to-file
+# Images without anything to recognize them by: the fingerprint of their shape (see README)
+pixels:16x16-ee315665 = filter
+pixels:16x16-94308fc1 = chevron-down
+pixels:16x16-125ff001 = screen-full
 label:type hierarchy = type-hierarchy
 label:supertype hierarchy = type-hierarchy-super
 label:subtype hierarchy = type-hierarchy-sub
@@ -555,6 +631,10 @@ label:expand all = expand-all
 label:collapse = collapse-all
 label:expand = expand-all
 label:select all = check-all
+label:use as source folder = root-folder blue
+label:link additional source = link
+label:exclude = eye-closed
+label:include = eye
 label:link with = link
 label:link memory = link
 label:scroll lock = lock
@@ -565,6 +645,9 @@ label:remove all = close-all
 label:delete = trash red
 label:remove = close
 label:clear = clear-all
+label:word wrap = word-wrap
+label:show console when standard out changes = output
+label:show console when standard error changes = output red
 label:pin = pin
 label:terminate = debug-stop red
 label:abort = debug-stop red
@@ -646,7 +729,8 @@ label:signed-off-by = verified
 label:sign = verified
 label:change-id = key
 label:untracked = eye-closed
-label:index = add
+label:to the index = add
+label:index = list-ordered
 label:repository = repo
 label:repositories = repo
 label:exception breakpoint = debug-breakpoint-function red
@@ -688,6 +772,7 @@ label:legend = info
 label:getting started = rocket
 label:related topics = references
 label:contents = book
+label:bookmarks = bookmark
 label:help = question
 label:feed = rss
 label:diagram = graph
