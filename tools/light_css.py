@@ -20,6 +20,7 @@ theme keeps Eclipse's own light syntax colors.
 
 Usage (from build.sh):  python3 tools/light_css.py css/darker-ui.css theme/lighter-material.css
 """
+import os
 import re
 import sys
 
@@ -62,6 +63,11 @@ def main(src, dst):
                   " * tools/light_css.py - do not edit here.\n"
                   " * ========================================================================== */\n")
         out.write(css)
+        # Light-only additions (e.g. terminal colors), taken over as they are.
+        extra = os.path.join(os.path.dirname(src), "lighter-extra.css")
+        if os.path.exists(extra):
+            out.write("\n\n/* ---------- css/lighter-extra.css ---------- */\n\n")
+            out.write(open(extra, encoding="utf-8").read())
     print("CSS generated: " + dst)
 
 

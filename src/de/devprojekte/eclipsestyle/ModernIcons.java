@@ -177,6 +177,9 @@ final class ModernIcons {
                     words.add(Map.entry(java.util.regex.Pattern.compile("(^|[^\\p{L}\\p{N}])"
                             + java.util.regex.Pattern.quote(word)), new Target(value[0], value.length > 1 ? value[1] : "fg")));
                 } else if (!key.isEmpty() && !value[0].isEmpty()) {
+                    if (key.startsWith("registry:") && !map.containsKey(key)) {
+                        registryKeys.add(key);
+                    }
                     map.put(key.startsWith("tip:") ? "tip:" + normalize(key.substring(4))
                             : key.startsWith("menu:") ? "menu:" + normalize(key.substring(5)) : key,
                             new Target(value[0], value.length > 1 ? value[1] : "fg"));
@@ -214,12 +217,65 @@ final class ModernIcons {
             }
             scan(menu);
         } else if (event.widget instanceof Shell shell) {
+            registries();
             display.timerExec(200, () -> {
                 if (!shell.isDisposed()) {
                     scanAll(shell);
                 }
             });
         }
+    }
+
+
+    /**
+     * Images that are not on any button with an id, e.g. the "Link Prototype" icon in the
+     * help text of Run Configurations: taken straight from the plug-in's image registry
+     * ("registry:<bundle>/<class>/<key>" in the map) once that plug-in is running.
+     */
+    private void registries() {
+        for (java.util.Iterator<String> it = registryKeys.iterator(); it.hasNext();) {
+            String key = it.next();
+            String[] parts = key.substring(9).split("/");
+            Bundle owner = parts.length == 3 ? Platform.getBundle(parts[0]) : null;
+            if (owner != null && owner.getState() != Bundle.ACTIVE) {
+                continue; // later, without starting it ourselves
+            }
+            it.remove();
+            if (owner == null) {
+                continue;
+            }
+            Target target = map.get(key);
+            try {
+                Object image = registryImage(owner.loadClass(parts[1]), parts[2]);
+                if (image instanceof Image i && !i.isDisposed() && !own.containsKey(i)) {
+                    apply(i, target, target.color());
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+                if (DEBUG) {
+                    ex.printStackTrace();
+                }
+            }
+        }
+    }
+
+    /** registry: lines still to do (their plug-in is not running yet). */
+    private final List<String> registryKeys = new ArrayList<>();
+
+    /**
+     * The image behind a registry key: getImage(String) or get(String) of the class
+     * (e.g. DebugPluginImages, GitHubImages), or, for a constant holding an image
+     * descriptor, getImage(descriptor) (e.g. CommonImages.FIND_CLEAR of Mylyn).
+     */
+    private static Object registryImage(Class<?> c, String key) throws ReflectiveOperationException {
+        for (String name : new String[] { "getImage", "get" }) {
+            try {
+                return c.getMethod(name, String.class).invoke(null, key);
+            } catch (NoSuchMethodException e) {
+                // next
+            }
+        }
+        Object descriptor = c.getField(key).get(null);
+        return c.getMethod("getImage", org.eclipse.jface.resource.ImageDescriptor.class).invoke(null, descriptor);
     }
 
     private void scan(Menu menu) {
@@ -239,6 +295,10 @@ final class ModernIcons {
                 if (target == null && item.getData() != null
                         && item.getData().getClass().getSimpleName().matches("ShowViewMenu|ShowInMenu|NewWizardMenu|.*Perspective.*")) {
                     target = byWords(item.getText());
+                }
+                if (target == null && isLaunch(item.getData())) {
+                    // "1 ABAP Test Cockpit", "2 JUnit Test": by name without the number
+                    target = byWords(item.getText().replaceFirst("^&?\\d+\\s+", ""));
                 }
                 if (target != null) {
                     Image shown = apply(image, target, target.color());
@@ -267,7 +327,33 @@ final class ModernIcons {
         }
     }
 
+    /** Images changed in place so far; other widgets showing the same image need a repaint. */
+    private int transplants;
+    private final Set<Shell> repaint = new HashSet<>();
+
     private void scan(Control control) {
+        int before = transplants;
+        try {
+            registries(); // a dialog page may just have started its plug-in (e.g. Task Search)
+            scanControl(control);
+        } finally {
+            if (transplants != before && !control.isDisposed()) {
+                // e.g. the help text of Run Configurations shows the toolbar's images as labels
+                Shell shell = control.getShell();
+                if (repaint.add(shell)) {
+                    display.asyncExec(() -> {
+                        repaint.remove(shell);
+                        if (!shell.isDisposed()) {
+                            org.eclipse.swt.graphics.Point size = shell.getSize();
+                            shell.redraw(0, 0, size.x, size.y, true);
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    private void scanControl(Control control) {
         try {
             if (control instanceof ToolBar bar) {
                 for (ToolItem item : bar.getItems()) {
@@ -363,7 +449,9 @@ final class ModernIcons {
             if (data == null) {
                 return;
             }
-        } else if (!(type.contains("Descriptor") || type.contains("WizardElement") || type.contains("Perspective"))
+        } else if (!(type.contains("Descriptor") || type.contains("WizardElement") || type.contains("Perspective")
+                || type.startsWith("LaunchConfiguration") || type.endsWith("IUElement")
+                || type.equals("RollbackProfileElement"))
                 || type.contains("Collection") || type.contains("Category")) {
             return;
         }
@@ -426,11 +514,33 @@ final class ModernIcons {
 
     private void scan(CTabItem item) {
         Image image = item.getImage();
-        if (image == null || own.containsKey(image)) {
-            return;
+        if (image == null || own.containsKey(image) || applied.get(item) == image) {
+            return; // done already: the redraw below would otherwise scan it again, endlessly
         }
         Object model = item.getData("modelElement");
         if (model == null) {
+            Target session = terminalTab(item.getData());
+            if (session != null) {
+                Image shown = apply(image, session, session.color());
+                applied.put(item, shown);
+                if (shown == image) {
+                    item.getParent().redraw();
+                } else {
+                    item.setImage(shown);
+                }
+            }
+            Target tab = session == null && item.getParent().getShell().getParent() != null
+                    ? map.get("tab:" + normalize(item.getText())) : null;
+            if (tab != null) {
+                // tabs of a dialog without an id of their own (Search: ABAP Object Search ...)
+                Image shown = apply(image, tab, tab.color());
+                applied.put(item, shown);
+                if (shown == image) {
+                    item.getParent().redraw();
+                } else {
+                    item.setImage(shown);
+                }
+            }
             return; // editors keep their file type icon (see FolderIcons)
         }
         String id = elementId(model);
@@ -443,12 +553,30 @@ final class ModernIcons {
         }
         if (target != null) {
             Image shown = apply(image, target, target.color());
+            applied.put(item, shown);
             if (shown == image) {
                 item.getParent().redraw(); // tabs are drawn from the image object, which now has our content
             } else {
                 item.setImage(shown);
             }
         }
+    }
+
+    /**
+     * A session tab in the Terminal view: its data is the terminal control. The icon
+     * follows the connection (local, SSH, Telnet ...), see "terminal-tab:" in the map.
+     */
+    private Target terminalTab(Object data) {
+        if (data == null || !data.getClass().getSimpleName().endsWith("TerminalControl")) {
+            return null;
+        }
+        Object connector = call(data, "getTerminalConnector");
+        Object id = connector == null ? null : call(connector, "getId");
+        Target t = id == null ? null : map.get("terminal-tab:" + id);
+        if (DEBUG) {
+            System.out.println("ModernIcons terminal tab " + id);
+        }
+        return t != null ? t : map.get("terminal-tab");
     }
 
     /**
@@ -472,6 +600,7 @@ final class ModernIcons {
             if (donor != null) {
                 FolderIcons.Transplant.into(image, donor);
                 done.put(image, key);
+                transplants++;
                 return image;
             }
         }
@@ -505,7 +634,7 @@ final class ModernIcons {
         return null;
     }
 
-    private static List<String> keys(Object data) {
+    static List<String> keys(Object data) {
         List<String> keys = new ArrayList<>();
         add(keys, call(data, "getId"));
         Object id = elementId(data);
@@ -538,8 +667,54 @@ final class ModernIcons {
         if (action != null) {
             add(keys, call(action, "getActionDefinitionId"));
             add(keys, call(action, "getId"));
+            launchKeys(keys, action);
+            // Actions without any id (view menus, the Search drop-down): by their class and
+            // label, e.g. "action:DebugViewModeAction/tree", "action:SearchPageAction/java search".
+            String kind = "action:" + action.getClass().getSimpleName();
+            if (call(action, "getText") instanceof String text) {
+                int tab = text.indexOf('\t');
+                add(keys, kind + "/" + normalize(tab >= 0 ? text.substring(0, tab) : text).replaceFirst("^\\d+\\s+", ""));
+            }
+            add(keys, kind);
         }
+        // Launch configuration types (Run Configurations) and launch configurations: by type id.
+        add(keys, call(data, "getIdentifier"));
+        Object type = call(data, "getType");
+        if (type != null && data.getClass().getSimpleName().startsWith("LaunchConfiguration")) {
+            add(keys, call(type, "getIdentifier"));
+        }
+        // Elements that have no id at all (e.g. installed features): by their kind.
+        keys.add("type:" + data.getClass().getSimpleName());
         return keys;
+    }
+
+    /**
+     * Entries of Run As / Debug As (a launch shortcut) and of the launch history (a launch
+     * configuration): the launch configuration type they start, e.g. JUnit or ABAP Unit.
+     */
+    private static void launchKeys(List<String> keys, Object action) {
+        Object shortcut = field(action, "fShortcut");
+        if (shortcut != null) {
+            add(keys, call(shortcut, "getId"));
+            if (call(shortcut, "getAssociatedConfigurationTypes") instanceof java.util.Collection<?> types) {
+                for (Object t : types) {
+                    add(keys, t);
+                }
+            }
+        }
+        Object configuration = field(action, "fConfiguration");
+        if (configuration != null) {
+            Object type = call(configuration, "getType");
+            if (type != null) {
+                add(keys, call(type, "getIdentifier"));
+            }
+        }
+    }
+
+    /** A Run As / Debug As entry or a launch history entry. */
+    private static boolean isLaunch(Object data) {
+        Object action = data == null ? null : call(data, "getAction");
+        return action != null && action.getClass().getSimpleName().matches(".*Launch.*Action.*");
     }
 
     private static void add(List<String> keys, Object value) {

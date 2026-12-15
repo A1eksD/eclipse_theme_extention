@@ -40,6 +40,11 @@ import org.eclipse.swt.widgets.ToolItem;
  * The background is painted on the toolbar itself, below the button: the
  * buttons are transparent (AccentGlow), so the icon stays on top.
  *
+ * Toggle buttons (pin, link with editor ...) that are switched on keep a rounded
+ * background as well, stronger than the hover, so on and hover can be told apart.
+ * macOS draws them as a square box with a frame; that box is clipped to a rounded
+ * shape and gets our color instead.
+ *
  * To disable: start Eclipse with -Dde.devprojekte.eclipsestyle.hover=false.
  */
 final class ToolbarHover {
@@ -60,6 +65,16 @@ final class ToolbarHover {
     private static final int PRESSED_NEUTRAL = DARK ? 56 : 44;
     /** Neutral hover: white on the dark theme, black on the light one. */
     private static final RGB NEUTRAL = DARK ? new RGB(0xFF, 0xFF, 0xFF) : new RGB(0x00, 0x00, 0x00);
+    /** A toggle button that is on: between hover and pressed. */
+    private static final int CHECKED = DARK ? 100 : 235;
+    private static final double CHECKED_WHITE = 0.60;
+    private static final int CHECKED_NEUTRAL = DARK ? 48 : 36;
+    /** Marks a toggle button whose "on" background is ours (AccentGlow leaves it alone). */
+    static final String CHECKED_KEY = "de.devprojekte.eclipsestyle.checked";
+    private static final String MASK_KEY = "de.devprojekte.eclipsestyle.checkedMask";
+    /** Toggle buttons seen so far, with the state they were last shown in. */
+    private final java.util.Map<ToolItem, Boolean> toggles = new java.util.WeakHashMap<>();
+    private final java.util.Map<RGB, Color> colors = new java.util.HashMap<>();
 
     private final Display display;
     private final Cursor hand;
@@ -99,7 +114,125 @@ final class ToolbarHover {
             if (e.widget instanceof ToolItem) {
                 hover.release();
             }
+            // the state of a toggle can follow any click (button, menu entry ...)
+            display.asyncExec(hover::syncToggles);
         });
+        display.addFilter(SWT.KeyUp, e -> display.asyncExec(hover::syncToggles));
+        display.addFilter(SWT.Paint, e -> {
+            if (e.widget instanceof ToolBar toolBar) {
+                hover.toggles(toolBar);
+            }
+        });
+    }
+
+    // ------------------------------------------------------------ Toggle buttons
+
+    private void toggles(ToolBar toolBar) {
+        for (ToolItem item : toolBar.getItems()) {
+            if ((item.getStyle() & (SWT.CHECK | SWT.RADIO)) != 0) {
+                sync(item);
+            }
+        }
+    }
+
+    private void syncToggles() {
+        for (ToolItem item : new java.util.ArrayList<>(toggles.keySet())) {
+            if (item != null && !item.isDisposed()) {
+                sync(item);
+            }
+        }
+    }
+
+    /** Gives an "on" toggle our rounded background, and takes it away again when it is off. */
+    private void sync(ToolItem item) {
+        boolean on = item.getSelection();
+        Rectangle r = item.getBounds();
+        Object mask = item.getData(MASK_KEY);
+        if (mask == null || !mask.equals(new Point(r.width, r.height))) {
+            if (!roundedMask(item, r.width, r.height)) {
+                toggles.put(item, on);
+                return; // could not clip it: leave macOS's box as it is
+            }
+            item.setData(MASK_KEY, new Point(r.width, r.height));
+        }
+        if (Boolean.valueOf(on).equals(toggles.get(item)) && (!on || item.getBackground() != null)) {
+            return;
+        }
+        toggles.put(item, on);
+        item.setData(CHECKED_KEY, Boolean.TRUE);
+        // macOS fills an "on" button with its background color; an "off" one must have none,
+        // or it would be filled the same way.
+        item.setBackground(on ? checkedColor(item) : null);
+    }
+
+    private Color checkedColor(ToolItem item) {
+        RGB hue = ModernIcons.hue(item);
+        RGB rgb;
+        int alpha;
+        if (hue == null) {
+            rgb = NEUTRAL;
+            alpha = CHECKED_NEUTRAL;
+        } else {
+            rgb = DARK ? hue : toWhite(hue, CHECKED_WHITE);
+            alpha = CHECKED;
+        }
+        // each RGB comes with one fixed alpha (neutral or hue), so the RGB alone is the key
+        return colors.computeIfAbsent(rgb, k -> new Color(display, rgb, alpha));
+    }
+
+    /**
+     * Clips the button to a rounded rectangle 1 point inside its edges: macOS's square fill
+     * becomes a rounded one and its frame line falls outside.
+     */
+    private static boolean roundedMask(ToolItem item, int width, int height) {
+        if (!"cocoa".equals(SWT.getPlatform()) || width <= 2 || height <= 2) {
+            return false;
+        }
+        try {
+            Object view = AccentGlow.OwnBackground.field(item, "view");
+            if (view == null) {
+                return false;
+            }
+            long id = view.getClass().getField("id").getLong(view);
+            Class<?> os = Class.forName("org.eclipse.swt.internal.cocoa.OS");
+            java.lang.reflect.Method sel = os.getMethod("sel_registerName", String.class);
+            java.lang.reflect.Method send = os.getMethod("objc_msgSend", long.class, long.class);
+            java.lang.reflect.Method sendLong = os.getMethod("objc_msgSend", long.class, long.class, long.class);
+            java.lang.reflect.Method sendBool = os.getMethod("objc_msgSend", long.class, long.class, boolean.class);
+            java.lang.reflect.Method sendDouble = os.getMethod("objc_msgSend", long.class, long.class, double.class);
+            Class<?> nsRect = Class.forName("org.eclipse.swt.internal.cocoa.NSRect");
+            java.lang.reflect.Method sendRect = os.getMethod("objc_msgSend", long.class, long.class, nsRect);
+            sendBool.invoke(null, id, sel.invoke(null, "setWantsLayer:"), true);
+            long layer = (long) send.invoke(null, id, sel.invoke(null, "layer"));
+            if (layer == 0) {
+                return false;
+            }
+            long mask = (long) send.invoke(null, layer, sel.invoke(null, "mask"));
+            if (mask == 0) {
+                long cls = (long) os.getMethod("objc_getClass", String.class).invoke(null, "CALayer");
+                mask = (long) send.invoke(null, cls, sel.invoke(null, "layer"));
+                if (mask == 0) {
+                    return false;
+                }
+                long space = (long) os.getMethod("CGColorSpaceCreateDeviceRGB").invoke(null);
+                long black = (long) os.getMethod("CGColorCreate", long.class, double[].class).invoke(null, space,
+                        new double[] { 0, 0, 0, 1 });
+                os.getMethod("CGColorSpaceRelease", long.class).invoke(null, space);
+                sendLong.invoke(null, mask, sel.invoke(null, "setBackgroundColor:"), black);
+                os.getMethod("CGColorRelease", long.class).invoke(null, black);
+                sendDouble.invoke(null, mask, sel.invoke(null, "setCornerRadius:"), ARC / 2.0 + 1);
+                sendLong.invoke(null, layer, sel.invoke(null, "setMask:"), mask);
+            }
+            Object rect = nsRect.getConstructor().newInstance();
+            nsRect.getField("x").setDouble(rect, 1);
+            nsRect.getField("y").setDouble(rect, 1);
+            nsRect.getField("width").setDouble(rect, width - 2);
+            nsRect.getField("height").setDouble(rect, height - 2);
+            sendRect.invoke(null, mask, sel.invoke(null, "setFrame:"), rect);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
     private void moved(Event e) {

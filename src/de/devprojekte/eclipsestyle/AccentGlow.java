@@ -103,6 +103,9 @@ public final class AccentGlow implements IStartup {
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.caretline"))) {
                 RoundedCaretLine.install(display);
             }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.frames"))) {
+                RoundedFrames.install(display);
+            }
             if (System.getProperty("de.devprojekte.eclipsestyle.demo") != null) {
                 IconDump.demo(display, System.getProperty("de.devprojekte.eclipsestyle.demo"));
             }
@@ -297,6 +300,7 @@ public final class AccentGlow implements IStartup {
             List<CTabFolder> viewStacks = new ArrayList<>();
             List<Composite> gaps = new ArrayList<>();
             Control[] editorArea = new Control[1];
+            areaStacks.clear();
             collect(shell, topBars, bottomBars, sideBars, viewStacks, gaps, editorArea);
 
             int editorLeft = editorArea[0] != null && editorArea[0].isVisible()
@@ -373,7 +377,9 @@ public final class AccentGlow implements IStartup {
             // The left sidebar is a card like all others: plain sidebar tone, no gradient.
             // The toolbars in the cards (minimize/maximize, view toolbar) would otherwise
             // show darker boxes on the card: make them transparent.
-            for (CTabFolder stack : viewStacks) {
+            List<CTabFolder> cards = new ArrayList<>(viewStacks);
+            cards.addAll(areaStacks); // editors and views placed in the editor area
+            for (CTabFolder stack : cards) {
                 clearToolBars(stack, wanted, 0);
                 RGB body = RoundedPanels.bodyColor(stack);
                 for (Control child : stack.getChildren()) {
@@ -390,6 +396,9 @@ public final class AccentGlow implements IStartup {
                 RoundedPanels.backdropChanged(shell);
             }
         }
+
+        /** Stacks inside the editor area (editors, views dragged there), found by collect. */
+        private final List<CTabFolder> areaStacks = new ArrayList<>();
 
         /** Finds the top bar, view stacks and editor area. */
         private void collect(Composite parent, List<Control> topBars, List<Control> bottomBars,
@@ -426,9 +435,8 @@ public final class AccentGlow implements IStartup {
                     }
                     continue;
                 }
-                if (child instanceof CTabFolder folder && cssClass(child).contains("MPartStack")
-                        && !cssClass(child).contains("EditorStack")) {
-                    viewStacks.add(folder);
+                if (child instanceof CTabFolder folder && cssClass(child).contains("MPartStack")) {
+                    (cssClass(child).contains("EditorStack") ? areaStacks : viewStacks).add(folder);
                     continue;
                 }
                 if (child instanceof Composite composite && !(child instanceof CTabFolder)) {
@@ -747,7 +755,7 @@ public final class AccentGlow implements IStartup {
             boolean changed = false;
             if (control instanceof ToolBar bar) {
                 for (ToolItem item : bar.getItems()) {
-                    if (OwnBackground.hasOwnBackground(item)) {
+                    if (OwnBackground.hasOwnBackground(item) && item.getData(ToolbarHover.CHECKED_KEY) == null) {
                         item.setBackground(null);
                         changed = true;
                     }
@@ -759,7 +767,7 @@ public final class AccentGlow implements IStartup {
         private static boolean hasItemBackground(Control control) {
             if (control instanceof ToolBar bar) {
                 for (ToolItem item : bar.getItems()) {
-                    if (OwnBackground.hasOwnBackground(item)) {
+                    if (OwnBackground.hasOwnBackground(item) && item.getData(ToolbarHover.CHECKED_KEY) == null) {
                         return true;
                     }
                 }

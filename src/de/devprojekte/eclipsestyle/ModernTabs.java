@@ -45,13 +45,18 @@ final class ModernTabs {
     private static final String KEY = "de.devprojekte.eclipsestyle.modernTabs";
     private static final boolean DARK = Theme.dark();
     /** Space left and right of icon and text inside a tab, between tabs, and corner diameter. */
-    private static final int PAD = 10;
+    private static final int PAD = 14;
     private static final int SPACING = 4;
     private static final int ARC = 10;
     /** Space inside a CTabFolder tab: Eclipse sizes these tabs, the pill fills them. */
-    private static final int ITEM_PAD = 6;
+    private static final int ITEM_PAD = 12;
     /** Space between the strip and the page of a native TabFolder. */
     private static final int GAP = 6;
+    /** Room above and below the text inside a pill, and around the pill in the strip. */
+    private static final int PILL_V = 16;
+    private static final int STRIP_V = 24;
+    /** Space between two pills of a CTabFolder (half on each side). */
+    private static final int INSET = 3;
     private static final RGB SELECTED = DARK ? new RGB(0x2F, 0x43, 0x6E) : new RGB(0xD4, 0xE2, 0xFC);
     private static final RGB HOVER = DARK ? new RGB(0x36, 0x38, 0x3D) : new RGB(0xE1, 0xE3, 0xE8);
     private static final RGB LINE = DARK ? new RGB(0x3C, 0x3F, 0x44) : new RGB(0xD0, 0xD3, 0xD9);
@@ -86,14 +91,20 @@ final class ModernTabs {
             return; // only tested on macOS
         }
         display.addFilter(SWT.Paint, e -> {
-            if (e.widget instanceof CTabFolder folder && isDialog(folder)) {
+            if (e.widget instanceof CTabFolder folder && isOurs(folder)) {
                 // Also after the CSS engine has set its own renderer or color again.
                 if (!(folder.getRenderer() instanceof Renderer)) {
                     folder.setRenderer(new Renderer(folder));
+                    tall(folder);
+                    if (folder.getBorderVisible()) {
+                        folder.setBorderVisible(false); // the old square frame around the page
+                    }
                     folder.redraw();
                     if (folder.getData(KEY) == null) {
                         folder.setData(KEY, Boolean.TRUE);
-                        fitTabs(folder);
+                        if (folder.getShell().getParent() != null) {
+                            fitTabs(folder); // only dialogs; the workbench window keeps its size
+                        }
                     }
                 }
                 // The folder's own color shows behind the overflow button (») and at the edges.
@@ -135,14 +146,19 @@ final class ModernTabs {
 
     /**
      * Eclipse's own tab folder (CTabFolder) in a dialog, e.g. the Search dialog or Run
-     * Configurations. View and editor stacks are not: they are the rounded cards.
+     * Configurations, or inside a view or editor (the sessions of the Terminal view, the
+     * pages of a multi-page editor). View and editor stacks and the editor area are not:
+     * they are the rounded cards.
      */
-    private static boolean isDialog(CTabFolder folder) {
+    private static boolean isOurs(CTabFolder folder) {
         Object cls = folder.getData("org.eclipse.e4.ui.css.CssClassName");
-        if (cls instanceof String c && c.contains("MPartStack")) {
+        if (cls instanceof String c && (c.contains("MPartStack") || c.contains("MArea"))) {
             return false;
         }
-        return folder.getShell().getParent() != null;
+        if (folder.getShell().getParent() != null) {
+            return true;
+        }
+        return folder.getData("modelElement") == null;
     }
 
     /**
@@ -164,7 +180,7 @@ final class ModernTabs {
             if (part >= 0 && part < folder.getItemCount() && wHint == SWT.DEFAULT) {
                 // Exactly what drawItem needs: pill margins, icon, text, close button.
                 CTabItem item = folder.getItem(part);
-                int width = 2 + 2 * ITEM_PAD;
+                int width = 2 * INSET + 2 * ITEM_PAD;
                 Image image = item.getImage();
                 if (image != null && !image.isDisposed()) {
                     width += image.getBounds().width + 6;
@@ -218,9 +234,9 @@ final class ModernTabs {
             gc.setTextAntialias(SWT.ON);
             boolean selected = (state & SWT.SELECTED) != 0;
             boolean hot = (state & SWT.HOT) != 0;
-            int pillHeight = Math.min(bounds.height - 6, gc.getFontMetrics().getHeight() + 12);
-            Rectangle pill = new Rectangle(bounds.x + 1, bounds.y + (bounds.height - pillHeight) / 2,
-                    bounds.width - 2, pillHeight);
+            int pillHeight = Math.min(bounds.height - 6, gc.getFontMetrics().getHeight() + PILL_V);
+            Rectangle pill = new Rectangle(bounds.x + INSET, bounds.y + (bounds.height - pillHeight) / 2,
+                    bounds.width - 2 * INSET, pillHeight);
             if (selected || hot) {
                 gc.setBackground(new Color(display, selected ? SELECTED : HOVER));
                 gc.fillRoundRectangle(pill.x, pill.y, pill.width, pill.height, ARC, ARC);
@@ -236,8 +252,12 @@ final class ModernTabs {
             String text = item.getText();
             Point extent = gc.textExtent(text, SWT.DRAW_MNEMONIC);
             int right = pill.x + pill.width - ITEM_PAD;
-            if (item.getShowClose() && (selected || folder.getUnselectedCloseVisible())) {
-                right -= 20; // Eclipse draws the close button there
+            boolean close = item.getShowClose() && (selected || folder.getUnselectedCloseVisible());
+            if (close) {
+                right -= 20;
+                drawClose(item, new Rectangle(right + 4, pill.y + (pill.height - 16) / 2, 16, 16), selected, gc);
+            } else {
+                closeRect(item, new Rectangle(0, 0, 0, 0));
             }
             if (extent.x > right - x) {
                 text = shorten(gc, text, right - x);
@@ -246,6 +266,79 @@ final class ModernTabs {
             gc.setForeground(folder.getForeground());
             gc.drawText(text, x, pill.y + (pill.height - extent.y) / 2, SWT.DRAW_MNEMONIC | SWT.DRAW_TRANSPARENT);
             gc.setClipping((Rectangle) null);
+        }
+    }
+
+    /**
+     * The close button of a tab (e.g. a Terminal session): a thin X, with a soft round
+     * background under the mouse. CTabFolder clicks it where closeRect says, which its
+     * own drawing would have set.
+     */
+    private static void drawClose(CTabItem item, Rectangle r, boolean selected, GC gc) {
+        closeRect(item, r);
+        Display display = item.getDisplay();
+        int state = CLOSE_STATE == null ? SWT.NONE : intField(item);
+        if (state == SWT.HOT || state == SWT.SELECTED) {
+            RGB base = selected ? SELECTED : HOVER;
+            float k = DARK ? (state == SWT.SELECTED ? 1.45f : 1.25f) : (state == SWT.SELECTED ? 0.86f : 0.92f);
+            RGB rgb = new RGB(Math.min(255, Math.round(base.red * k)), Math.min(255, Math.round(base.green * k)),
+                    Math.min(255, Math.round(base.blue * k)));
+            gc.setBackground(new Color(display, rgb));
+            gc.fillRoundRectangle(r.x, r.y, r.width, r.height, 6, 6);
+        }
+        gc.setForeground(item.getParent().getForeground());
+        gc.setLineWidth(1);
+        gc.setLineCap(SWT.CAP_ROUND);
+        int c = 4;
+        gc.drawLine(r.x + c, r.y + c, r.x + r.width - c, r.y + r.height - c);
+        gc.drawLine(r.x + r.width - c, r.y + c, r.x + c, r.y + r.height - c);
+    }
+
+    private static final java.lang.reflect.Field CLOSE_RECT = field("closeRect");
+    private static final java.lang.reflect.Field CLOSE_STATE = field("closeImageState");
+
+    private static java.lang.reflect.Field field(String name) {
+        try {
+            java.lang.reflect.Field f = CTabItem.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static void closeRect(CTabItem item, Rectangle r) {
+        try {
+            if (CLOSE_RECT != null && CLOSE_RECT.get(item) instanceof Rectangle rect) {
+                rect.x = r.x;
+                rect.y = r.y;
+                rect.width = r.width;
+                rect.height = r.height;
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // the button stays where Eclipse put it
+        }
+    }
+
+    private static int intField(CTabItem item) {
+        try {
+            return CLOSE_STATE.getInt(item);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return SWT.NONE;
+        }
+    }
+
+    /** Makes the tab row of a dialog CTabFolder high enough for the larger pills. */
+    private static void tall(CTabFolder folder) {
+        GC gc = new GC(folder);
+        try {
+            gc.setFont(folder.getFont());
+            int height = gc.getFontMetrics().getHeight() + STRIP_V;
+            if (folder.getTabHeight() < height) {
+                folder.setTabHeight(height);
+            }
+        } finally {
+            gc.dispose();
         }
     }
 
@@ -290,7 +383,7 @@ final class ModernTabs {
         GC gc = new GC(folder);
         try {
             gc.setFont(folder.getFont());
-            return gc.getFontMetrics().getHeight() + 16;
+            return gc.getFontMetrics().getHeight() + STRIP_V;
         } finally {
             gc.dispose();
         }
@@ -322,7 +415,7 @@ final class ModernTabs {
         TabItem[] items = folder.getItems();
         Rectangle[] bounds = new Rectangle[items.length];
         Point size = strip.getSize();
-        int height = Math.min(size.y - 6, gc.getFontMetrics().getHeight() + 12);
+        int height = Math.min(size.y - 6, gc.getFontMetrics().getHeight() + PILL_V);
         int y = (size.y - height) / 2;
         int x = 2;
         for (int i = 0; i < items.length; i++) {

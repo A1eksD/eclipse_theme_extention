@@ -21,7 +21,10 @@ Creative Commons Attribution 4.0 International license (CC BY 4.0); the full lic
 `icons/codicons/LICENSE` and is shipped with the plugin
 (https://creativecommons.org/licenses/by/4.0/).
 
-Changes: the SVG files are stored unmodified. At runtime the plugin colors them
+Changes: the plugin ships a subset of the set. The logos of products and companies that the set
+contains (GitHub, Microsoft, Azure, Copilot, OpenAI, Claude, Gemini, Twitter, Python, Ruby, VS Code,
+Linux distributions and shells …) were removed; the remaining SVG files are stored unmodified.
+At runtime the plugin colors them
 (`currentColor` is replaced by a theme color) and scales them to 16 px. Which icon is used for which
 Eclipse function is listed in `icons/icon-map.txt`. Microsoft does not endorse this project.
 
@@ -52,10 +55,12 @@ organizations. The names are used only to describe what the plugin works with or
 look is modeled after.
 
 - Visual Studio Code is a trademark of Microsoft Corporation.
-- The Codicons set in `icons/codicons` also contains logos of other products and companies
-  (e.g. GitHub, Microsoft, Azure, Copilot, OpenAI, Claude, Gemini, Twitter, Python, Ruby). They are
-  trademarks of their owners, are shipped only as part of the unmodified set and are not shown by the
-  plugin. The CC BY 4.0 license does not grant any trademark rights.
+- The logos of other products and companies that the Codicons set contains are not shipped (see
+  above), and the plugin shows no logo of any company or product. Where Eclipse shows such a logo
+  (e.g. the GitHub logo of Mylyn), the plugin shows a neutral symbol instead. The CC BY 4.0 license
+  does not grant any trademark rights.
+- The file type badges "JS" and "TS" drawn by `tools/IconGen.java` are plain letters on a colored
+  square that only describe the file type; they are not the logos of JavaScript or TypeScript.
 
 The plugin does not ship any icons or files from Eclipse or SAP. It only reads the original
 icons at runtime from the installed Eclipse environment in order to recognize them.

@@ -89,6 +89,7 @@ org.eclipse.ui.edit.undo = discard
 org.eclipse.ui.edit.redo = redo
 org.eclipse.terminal.view.ui.commands.launchToolbar = terminal
 org.eclipse.debug.ui.actions.SkipAllBreakpoints = activate-breakpoints red
+org.eclipse.debug.ui.actions.RunToLine = keyboard-tab green
 org.eclipse.debug.internal.ui.actions.DebugDropDownAction = debug-alt green
 org.eclipse.debug.internal.ui.actions.RunDropDownAction = play green
 org.eclipse.debug.internal.ui.actions.ProfileDropDownAction = flame orange
@@ -148,6 +149,21 @@ org.eclipse.debug.ui.commands.ToggleBreakpoint = record red
 org.eclipse.debug.ui.commands.RunLast = play green
 org.eclipse.debug.ui.commands.DebugLast = debug-alt green
 
+# ---------------------------------------------------------------- terminal view
+org.eclipse.terminal.view.ui.commands.launchToolbarTerminalsView = terminal
+org.eclipse.terminal.view.ui.commands.disconnect = debug-disconnect red
+org.eclipse.terminal.view.ui.internal.actions.ToggleCommandFieldAction = edit
+org.eclipse.terminal.view.ui.internal.actions.TerminalActionClearAll = clear-all
+org.eclipse.terminal.view.ui.internal.actions.TabScrollLockAction = lock
+org.eclipse.terminal.view.ui.internal.actions.TerminalActionCopy = copy
+org.eclipse.terminal.view.ui.internal.actions.TerminalActionPaste = clippy
+org.eclipse.terminal.view.ui.internal.actions.NewTerminalViewAction = multiple-windows
+# The tabs of the open sessions, by connection type (terminal-tab:<connector id>)
+terminal-tab:org.eclipse.terminal.connector.local.LocalConnector = vm
+terminal-tab:org.eclipse.terminal.connector.ssh.SshConnector = terminal-secure
+terminal-tab:org.eclipse.terminal.connector.telnet.TelnetConnector = plug
+terminal-tab = terminal
+
 # ---------------------------------------------------------------- git
 org.eclipse.egit.ui.RepositoriesLinkWithSelection = link
 org.eclipse.egit.ui.RepositoriesToggleBranchCommit = git-commit
@@ -162,6 +178,56 @@ org.eclipse.egit.ui.team.Fetch = repo-fetch
 org.eclipse.egit.ui.team.Merge = git-merge
 org.eclipse.egit.ui.team.CompareWithHead = git-compare
 org.eclipse.egit.ui.team.ShowHistory = history
+
+# ---------------------------------------------------------------- launch configuration types
+# Run / Debug Configurations, Run As / Debug As, the launch history (by the type they start)
+com.sap.adt.sapgui.ui.launchConfigurationType = code blue
+com.sap.adt.atc.launchConfigurationType = checklist blue
+com.sap.adt.atc.launchWithConfigurationType = checklist teal
+com.sap.adt.tools.abap.unit.launchConfigurationType = beaker blue
+com.sap.adt.wda.application.launch.configurationtype = globe blue
+com.sap.adt.wda.application.ui.urllaunchConfigurationType = link-external blue
+org.eclipse.buildship.core.launch.runconfiguration = tools teal
+org.eclipse.buildship.core.launch.test.runconfiguration = beaker teal
+org.eclipse.jdt.launching.javaApplet = browser amber
+org.eclipse.jdt.launching.localJavaApplication = coffee amber
+org.eclipse.jdt.launching.remoteJavaApplication = debug-disconnect amber
+org.eclipse.jdt.junit.launchconfig = beaker green
+org.eclipse.debug.core.groups.GroupLaunchConfigurationType = run-all green
+org.eclipse.m2e.Maven2LaunchConfigurationType = package orange
+org.eclipse.mylyn.java.junit.launchconfig = tasklist purple
+org.eclipse.ui.externaltools.ProgramLaunchConfigurationType = terminal
+org.eclipse.ant.AntLaunchConfigurationType = tools orange
+org.eclipse.ant.AntBuilderLaunchConfigurationType = tools orange
+org.eclipse.wildwebdeveloper.launchConfiguration.nodeDebug = server-process green
+org.eclipse.wildwebdeveloper.launchConfiguration.chromeRunDebug = globe
+org.eclipse.wildwebdeveloper.launchConfiguration.firefoxRunDebug = globe
+
+# ---------------------------------------------------------------- Installation Details, Install
+type:InstalledIUElement = extensions
+type:AvailableIUElement = extensions
+type:RollbackProfileElement = history
+
+# ---------------------------------------------------------------- dialog toolbars without ids
+# Run / Debug Configurations
+tip:New launch configuration = add
+tip:New launch configuration prototype = new-file
+tip:Export launch configuration = export
+tip:Import launch configuration = cloud-download
+tip:Duplicates the currently selected launch configuration = copy
+tip:Delete selected launch configuration(s) = trash red
+tip:Collapses all expanded launch configurations. = collapse-all
+tip:Filter launch configurations = filter
+tip:Sort launch configurations by recent launch = history
+# Images without a button of their own (help text of Run Configurations, context menu)
+registry:org.eclipse.debug.ui/org.eclipse.debug.internal.ui.DebugPluginImages/IMG_ELCL_LINK_PROTO = link
+registry:org.eclipse.debug.ui/org.eclipse.debug.internal.ui.DebugPluginImages/IMG_ELCL_UNLINK_PROTO = debug-disconnect
+registry:org.eclipse.debug.ui/org.eclipse.debug.internal.ui.DebugPluginImages/IMG_ELCL_RESET_PROTO = discard
+# Preferences (bottom left)
+tip:Import = cloud-download
+tip:Export = export
+tip:Oomph preference recorder disabled - Push to enable = record dim
+tip:Oomph preference recorder enabled - Push to disable = record red
 
 # ---------------------------------------------------------------- view toolbars without ids
 org.eclipse.ui.file.refresh = refresh
@@ -330,6 +396,65 @@ menu:system explorer = folder-opened
 menu:quick search dialog = search
 menu:search view = search
 
+# ---------------------------------------------------------------- view menus (the "..." menu of a view)
+# Entries without an id: action:<class>/<label without number> or action:<class> (any label)
+# Debug view > Layout
+action:DebugViewModeAction/automatic = layout
+action:DebugViewModeAction/tree = list-tree
+action:DebugViewModeAction/breadcrumb = layout-menubar
+# Debug view > Java
+org.eclipse.jdt.debug.ui.launchViewActions.CollapseStackFrames = collapse-all
+org.eclipse.jdt.debug.ui.launchViewActions.ShowMonitorThreadInfo = lock amber
+org.eclipse.jdt.debug.ui.launchViewActions.ShowRunningThreads = pulse green
+org.eclipse.jdt.debug.ui.launchViewActions.ShowSystemThreads = server-process
+org.eclipse.jdt.debug.ui.launchViewActions.ShowQualified = symbol-namespace
+org.eclipse.jdt.debug.ui.launchViewActions.ShowThreadGroups = group-by-ref-type
+# Variables view > Layout, > Java, > ABAP
+action:ToggleDetailPaneAction/vertical = split-vertical
+action:ToggleDetailPaneAction/horizontal = split-horizontal
+action:ToggleDetailPaneAction/automatic = layout
+action:ToggleDetailPaneAction/variables view only = window
+org.eclipse.jdt.debug.ui.variableViewActions.ShowConstants = symbol-constant
+org.eclipse.jdt.debug.ui.variableViewActions.ShowStatic = symbol-field
+org.eclipse.jdt.debug.ui.variableViewActions.ShowQualified = symbol-namespace
+org.eclipse.jdt.debug.ui.variableViewActions.ShowNullEntries = circle-slash
+org.eclipse.jdt.debug.ui.variablesViewActions.AllReferencesInView = references
+com.sap.adt.debugger.ui.commands.ToggleSortVariables = sort-precedence
+# Package Explorer > working sets
+type:WorkingSetMenuContributionItem = folder-library
+# Search (drop-down of the Search button): the search pages
+action:SearchPageAction/abap object search = symbol-class blue
+action:SearchPageAction/abap source search = file-code blue
+action:SearchPageAction/file search = go-to-file
+action:SearchPageAction/task search = tasklist purple
+action:SearchPageAction/git search = git-commit orange
+action:SearchPageAction/java search = coffee amber
+action:SearchPageAction = search
+
+# ---------------------------------------------------------------- Search dialog
+# The tabs of the search pages have no id: tab:<label> (tabs of dialogs only)
+tab:abap object search = symbol-class blue
+tab:abap source search = file-code blue
+tab:file search = go-to-file
+tab:task search = tasklist purple
+tab:git search = git-commit orange
+tab:java search = coffee amber
+tip:check all = check-all
+tip:uncheck all = clear-all
+tip:update milestones and labels = refresh
+# Task Search with a GitHub repository (Mylyn): labels, logo, buttons
+registry:org.eclipse.mylyn.github.ui/org.eclipse.mylyn.internal.github.ui.GitHubImages/org.eclipse.mylyn.github.uiOBJ_GITHUB_ISSUE_LABEL = tag orange
+registry:org.eclipse.mylyn.github.ui/org.eclipse.mylyn.internal.github.ui.GitHubImages/org.eclipse.mylyn.github.uiOBJ_GITHUB_LOGO = repo
+registry:org.eclipse.mylyn.github.ui/org.eclipse.mylyn.internal.github.ui.GitHubImages/org.eclipse.mylyn.github.uiGITHUB_ADD_OBJ = add
+registry:org.eclipse.mylyn.github.ui/org.eclipse.mylyn.internal.github.ui.GitHubImages/org.eclipse.mylyn.github.uiGITHUB_CHECKALL_OBJ = check-all
+registry:org.eclipse.mylyn.github.ui/org.eclipse.mylyn.internal.github.ui.GitHubImages/org.eclipse.mylyn.github.uiGITHUB_UNCHECKALL_OBJ = clear-all
+registry:org.eclipse.mylyn.github.ui/org.eclipse.mylyn.internal.github.ui.GitHubImages/org.eclipse.mylyn.github.uiGITHUB_ORG = organization
+# Mylyn's clear buttons (the gray X, e.g. next to Task Key/ID in Task Search)
+registry:org.eclipse.mylyn.commons.ui/org.eclipse.mylyn.commons.ui.CommonImages/REMOVE = close
+registry:org.eclipse.mylyn.commons.ui/org.eclipse.mylyn.commons.ui.CommonImages/FIND_CLEAR = close
+registry:org.eclipse.mylyn.commons.ui/org.eclipse.mylyn.commons.ui.CommonImages/FIND_CLEAR_DISABLED = close dim
+registry:org.eclipse.mylyn.commons.ui/org.eclipse.mylyn.commons.ui.CommonImages/CLEAR = close
+
 # ---------------------------------------------------------------- more views
 org.eclipse.ant.ui.views.AntView = tools
 org.eclipse.jdt.bcoview.views.BytecodeOutlineView = file-binary
@@ -354,6 +479,11 @@ word:memory = chip
 word:variable = symbol-variable
 word:table = table
 word:debug = debug-alt green
+word:test cockpit = checklist blue
+word:webservice test = globe blue
+word:web service = globe blue
+word:web dynpro = globe blue
+word:test environment = server-environment blue
 word:abap unit = beaker green
 word:test = beaker green
 word:junit = beaker green

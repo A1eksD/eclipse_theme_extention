@@ -40,6 +40,13 @@ final class RoundedSelection {
     private static final int MARGIN = 4;
     /** Corner diameter of the pill, in points. */
     private static final int ARC = 10;
+    /** In dialogs: rows this much taller, the pill this far from the left/right edge and from the row's top/bottom. */
+    private static final int DIALOG_EXTRA = 8;
+    private static final int DIALOG_MARGIN = 3;
+    /** In dialogs: horizontal space between cells; half of it moves the content in from the left edge. */
+    private static final int DIALOG_SPACING = 14;
+    private static final int DIALOG_INSET = 2;
+    private static final String DIALOG_KEY = "de.devprojekte.eclipsestyle.roundedSelection.dialog";
 
     private final Color focused;
     private final Color unfocused;
@@ -70,6 +77,19 @@ final class RoundedSelection {
 
     private void hook(Control control) {
         control.setData(KEY, Boolean.TRUE);
+        if (control.getShell().getParent() != null) {
+            // Lists in dialogs (Save Perspective, Open Resource, Show View …): a little air around
+            // the selected row, so the pill does not look squeezed.
+            control.setData(DIALOG_KEY, Boolean.TRUE);
+            int[] base = { -1 };
+            control.addListener(SWT.MeasureItem, e -> {
+                if (base[0] < 0) {
+                    base[0] = e.gc.getFontMetrics().getHeight();
+                }
+                e.height = Math.max(e.height, base[0] + DIALOG_EXTRA);
+            });
+            indent(control);
+        }
         noNativeHighlight(control);
         control.addListener(SWT.EraseItem, this::erase);
         // Repaint the selection when the focus changes (focused and unfocused color).
@@ -81,6 +101,24 @@ final class RoundedSelection {
         control.addListener(SWT.FocusIn, repaint);
         control.addListener(SWT.FocusOut, repaint);
         control.redraw();
+    }
+
+    /** Moves icon and text a little away from the left edge (NSTableView cell spacing). */
+    private static void indent(Control control) {
+        try {
+            Object view = AccentGlow.OwnBackground.field(control, "view");
+            if (view == null) {
+                return;
+            }
+            Object size = view.getClass().getMethod("intercellSpacing").invoke(view);
+            java.lang.reflect.Field width = size.getClass().getField("width");
+            if (width.getDouble(size) < DIALOG_SPACING) {
+                width.setDouble(size, DIALOG_SPACING);
+                view.getClass().getMethod("setIntercellSpacing", size.getClass()).invoke(view, size);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // keep the native spacing
+        }
     }
 
     private static boolean isSelected(Control control, org.eclipse.swt.widgets.Widget item) {
@@ -136,7 +174,12 @@ final class RoundedSelection {
         gc.fillRectangle(row);
         gc.setAntialias(SWT.ON);
         gc.setBackground(control.isFocusControl() ? focused : unfocused);
-        gc.fillRoundRectangle(row.x + MARGIN, row.y, row.width - 2 * MARGIN, row.height, ARC, ARC);
+        if (control.getData(DIALOG_KEY) != null) {
+            gc.fillRoundRectangle(row.x + DIALOG_MARGIN, row.y + DIALOG_INSET, row.width - 2 * DIALOG_MARGIN,
+                    row.height - 2 * DIALOG_INSET, ARC, ARC);
+        } else {
+            gc.fillRoundRectangle(row.x + MARGIN, row.y, row.width - 2 * MARGIN, row.height, ARC, ARC);
+        }
         gc.setBackground(previous);
         gc.setClipping(clip);
         // Drawn here: no native highlight, no white selection text, no plain background on top.

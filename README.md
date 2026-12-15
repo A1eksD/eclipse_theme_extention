@@ -72,7 +72,7 @@ gradients also run through these gaps, so the color flows from the top bar aroun
   the card. The content of each card is kept 3 pt away from its edge, and two small transparent masks
   over the bottom corners round off the content itself (tree, editor, web page) with the same margin.
 - All cards, the sidebar included, have the same color, also behind their toolbars (minimize/maximize,
-  view toolbar).
+  view toolbar, view menu). This includes views placed in the editor area.
 - A minimized view that you open from its icon in the side bar floats over the editor as a rounded card
   with a thin outline. Eclipse's resize border around it is transparent, so no square frame shows.
   The same applies to a minimized editor area that floats over a maximized view.
@@ -94,20 +94,47 @@ the mouse button is held down the background is stronger. Disabled buttons get n
   checkboxes and links in dialogs (Search, Cancel, Browse …). Disabled ones keep the arrow.
 - Dark: the icon color, see-through, so the accent gradient shows through.
 - Light: a light tint of the icon color, because a see-through color on the pastel bar turns gray.
+- Toggle buttons that are switched on (Pin Editor, Toggle Highlight, Link with Editor …) keep a
+  rounded background that is stronger than the hover, so on and hover can be told apart. macOS's own
+  square box with a frame is clipped to the same rounded shape (`CHECKED`, `CHECKED_NEUTRAL`).
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.hover=false`.
 - Code: `src/de/devprojekte/eclipsestyle/ToolbarHover.java` (`HOVER`, `PRESSED`, `HOVER_WHITE`, `ARC`).
 
 ### Tabs in dialogs
 
-Tabs in dialogs (Search, Installation Details, Customize Perspective, Run Configurations …) are a flat
+Tabs in dialogs (Search, Installation Details, Customize Perspective, Run Configurations …) and tab
+rows inside views (the sessions of the Terminal view, the pages of multi-page editors) are a flat
 strip with icon and text, the selected tab as a rounded pill (blue like a selected row), a soft pill
 under the mouse and a thin line below, without the old square box around the page. If the tabs no
 longer fit, the dialog gets wider once.
 
+- Tabs with a close button (e.g. a Terminal session) get a thin X with a soft round hover.
 - Eclipse's own tabs (CTabFolder) get a renderer; the native macOS tabs (TabFolder) are switched off
   and replaced by a drawn strip that selects the page the same way.
+- The pills have generous room around the text (12–14 px left and right, 8 px above and below);
+  the sizes are `ITEM_PAD`, `PAD`, `PILL_V` and `STRIP_V` in `ModernTabs.java`.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.tabs=false`.
 - Code: `src/de/devprojekte/eclipsestyle/ModernTabs.java`.
+
+### Rounded boxes
+
+Lists, trees, tables and panels with a border (e.g. in *New*, *Open Resource*, *Run Configurations*,
+*Install*, *Installation Details*, *Customize Perspective*) lose macOS's square bezel and get rounded
+corners (6 pt) with a thin line in the border color (`#3F3F3F` dark, `#D0D3D9` light). The same goes
+for panels that draw their own square frame (`ViewForm`, e.g. the two halves of *Run Configurations*
+and the details line of *Open Resource*). Input fields and drop-downs keep their own look (see below).
+View stacks and the editor area are left out: they are the rounded cards and only lose the bezel,
+so they keep their full size.
+
+- Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.frames=false`.
+- Code: `src/de/devprojekte/eclipsestyle/RoundedFrames.java`.
+
+### Terminal colors (Light)
+
+In the Light theme, ANSI green in the Terminal view (`GREEN`, `BRIGHT_GREEN`, e.g. `%F{green}` in a
+zsh prompt) is a darker green (`#388000`, `#489600`) that is readable on white. Colors the shell
+sends as an exact RGB value (e.g. `%F{#c2ed02}`) are shown as they are. Source:
+`css/lighter-extra.css`, added to the light stylesheet by `tools/light_css.py`.
 
 ### Rounded current line
 
@@ -119,6 +146,9 @@ text with the smallest opacity that gives the same color, so the text stays as i
 - Code: `src/de/devprojekte/eclipsestyle/RoundedCaretLine.java` (`ARC`, `MARGIN`).
 
 ### Rounded selection
+
+In dialogs, list rows are a little taller and icon and text sit a bit in from the left edge, so the
+pill has room around it (`DIALOG_EXTRA`, `DIALOG_SPACING` in `RoundedSelection.java`).
 
 Selected rows in trees and tables (Package Explorer, Outline, Problems, dialogs …) are a rounded pill
 like in IntelliJ instead of the square macOS bar. Blue when the list has the focus, gray otherwise; the
@@ -226,8 +256,8 @@ shows with the icon of an external program (e.g. Word for `.md`), but then witho
 
 The old colorful Eclipse icons in the toolbars, view tabs, the perspective switcher and the menus are
 replaced by flat line icons: the **Codicons** of Visual Studio Code (CC BY 4.0, see
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). All 639 SVGs are stored in `icons/codicons/`;
-nothing is downloaded at runtime.
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)). 596 SVGs are stored in `icons/codicons/`
+(the set without the logos of other companies and products); nothing is downloaded at runtime.
 
 - The icon for each function is chosen by the id of the view, command or action behind it, so it
   fits the function and not just the old picture: Run is a green play triangle, Debug a green bug,
@@ -245,6 +275,25 @@ nothing is downloaded at runtime.
 - Views, perspectives and wizards without an own line get one by name: the `word:` lines at the end
   of the map (e.g. a view called "ABAP Traces" gets the trace icon, "ABAP Unit" the test flask).
   If Eclipse uses one picture for several functions, each still gets its own icon.
+- Run / Debug Configurations, *Run As* / *Debug As* and the launch history show an icon per launch type
+  (ABAP Application `</>`, ABAP Unit / JUnit a test flask, Java Application a cup, Maven a box, …),
+  installed features in *Installation Details* and *Install* a feature icon. Icons that are on no
+  button with an id (e.g. *Link Prototype* in the help text of Run Configurations) are taken from the
+  plug-in's image registry (`registry:<bundle>/<class>/<key>` in the map).
+- The view menus (the "⋮" of a view, e.g. Debug view > *Layout* and *Java*, Variables view, Package
+  Explorer) and the drop-down of the Search button (ABAP Object / Source Search, File, Task, Git,
+  Java Search) get modern icons. Entries without an id are found by the class and label of their
+  action (`action:<class>/<label>` in the map, e.g. `action:DebugViewModeAction/tree`).
+- The Search dialog: the tabs of the search pages (by their label, `tab:<label>` in the map), the
+  labels of a GitHub repository in *Task Search* (a tag), its update button and Mylyn's gray clear
+  button (an X). Images that only exist in a plug-in's image registry are reached with
+  `registry:<bundle>/<class>/<key>`, where the class has `getImage(String)`, `get(String)` or a
+  constant image descriptor (e.g. `CommonImages/REMOVE` of Mylyn); they are swapped as soon as that
+  plug-in runs, also while a dialog is open.
+- The Terminal view gets its own icons too: the toolbar (open, disconnect, command input, clear,
+  scroll lock, copy, paste, new view) and the tabs of the open sessions, chosen by connection
+  type: a monitor for a local shell, a terminal with a lock for SSH, a plug for Telnet
+  (`terminal-tab:<connector id>` in the map).
 - Editor tabs keep their file type icons (see above), tree contents (packages, classes, launch
   configurations) are unchanged.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.toolicons=false`.
@@ -302,6 +351,7 @@ eclipse_style_extention/
 │   ├── NotoSans.java         loads Noto Sans and sets it as the UI font
 │   ├── RoundedPanels.java    rounded cards with gaps between the areas
 │   ├── RoundedSelection.java selected rows as rounded pills
+│   ├── RoundedFrames.java    rounded boxes instead of square borders
 │   ├── RoundedCaretLine.java current line in editors as a rounded bar
 │   ├── ModernTabs.java       flat tabs with rounded selection in dialogs
 │   ├── ToolbarHover.java     colored hover and press background; hand cursor on buttons, links, tabs
@@ -420,7 +470,8 @@ The plugin is licensed under the **Eclipse Public License 2.0** (EPL-2.0), see [
 
 Inspirations, licenses and trademark notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 In short: the folder, file and ABAP icons are original drawings (`tools/IconGen.java`); the toolbar,
-view and menu icons are Microsoft's Codicons under CC BY 4.0 (`icons/codicons/LICENSE`); no files from
+view and menu icons are Microsoft's Codicons under CC BY 4.0 (`icons/codicons/LICENSE`), shipped without
+the product and company logos of the set; the plugin shows no logos; no files from
 JetBrains, Eclipse or SAP are included. The bundled Noto Sans font is under the SIL Open Font License 1.1. JetBrains and
 IntelliJ are trademarks of JetBrains s.r.o.; SAP and ABAP are trademarks of SAP SE. This project is
 not affiliated with any of these companies.

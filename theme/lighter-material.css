@@ -432,3 +432,21 @@ DrillDownComposite {
     background-color: #FFFFFF;
     color: #383A42;
 }
+
+
+/* ---------- css/lighter-extra.css ---------- */
+
+/* ==========================================================================
+ * Lighter Material - additions for the Light theme only
+ * Appended unchanged (no color translation) by tools/light_css.py.
+ * ========================================================================== */
+
+/* Terminal: the default greens are made for a dark background and are hard to
+   read on white. ANSI green (e.g. %F{green} in a zsh prompt) gets a darker,
+   readable green here. Colors given as an exact RGB value by the shell itself
+   (e.g. %F{#c2ed02}) are shown as they are. */
+IEclipsePreferences#org-eclipse-terminal-control:de-devprojekte-eclipsestyle {
+    preferences:
+        'GREEN=56,128,0'
+        'BRIGHT_GREEN=72,150,0'
+}
