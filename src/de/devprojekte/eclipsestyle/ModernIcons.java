@@ -116,6 +116,57 @@ final class ModernIcons {
     private final Map<String, Image> images = new HashMap<>();
     /** Images we created; never replaced again. */
     private final Map<Image, Boolean> own = new WeakHashMap<>();
+    /** label: lines of the map, in file order: the last resort for buttons and menu entries. */
+    private final List<Map.Entry<java.util.regex.Pattern, Target>> labels = new ArrayList<>();
+    /** The running instance (for the debug dumps of IconDump). */
+    private static ModernIcons current;
+
+    /** Scans a control and everything in it now, without waiting for it to be painted (debug dumps). */
+    static void scanNow(Control control) {
+        if (current != null && control != null && !control.isDisposed()) {
+            current.scanTree(control);
+        }
+    }
+
+    private void scanTree(Control control) {
+        scan(control);
+        if (control instanceof Composite composite) {
+            for (Control child : composite.getChildren()) {
+                scanTree(child);
+            }
+        }
+    }
+
+    /** The text next to an image label: the label, link or button right after it. */
+    static String besideText(Control label) {
+        Control[] siblings = label.getParent().getChildren();
+        int at = java.util.Arrays.asList(siblings).indexOf(label);
+        for (int i = at + 1; i < siblings.length && i <= at + 1; i++) {
+            Control c = siblings[i];
+            if (c instanceof org.eclipse.swt.widgets.Label l) {
+                return l.getText();
+            } else if (c instanceof org.eclipse.swt.widgets.Link l) {
+                return l.getText().replaceAll("</?a[^>]*>", "");
+            } else if (c instanceof org.eclipse.swt.widgets.Button b) {
+                return b.getText();
+            } else if (c instanceof org.eclipse.swt.custom.CLabel l) {
+                return l.getText();
+            } else if (c instanceof org.eclipse.swt.widgets.Text t) {
+                return t.getMessage();
+            }
+            String text = call(c, "getText") instanceof String t ? t : null;
+            if (text != null) {
+                return text;
+            }
+        }
+        return "";
+    }
+
+    /** true if the image is one of ours or already has our content (debug dumps). */
+    static boolean isModern(Image image) {
+        ModernIcons icons = current;
+        return icons != null && image != null && (icons.own.containsKey(image) || icons.done.containsKey(image));
+    }
     /** Eclipse images that already have our content, with the icon they show. */
     private final Map<Image, String> done = new WeakHashMap<>();
     /** What we last set on an item, so a repaint does not set it again. */
@@ -143,6 +194,7 @@ final class ModernIcons {
             cache = new File(System.getProperty("java.io.tmpdir"), "de.devprojekte.eclipsestyle-codicons");
         }
         ModernIcons icons = new ModernIcons(display, bundle, cache);
+        current = icons;
         if (!icons.loadMap()) {
             return;
         }
@@ -172,7 +224,11 @@ final class ModernIcons {
                 }
                 String key = line.substring(0, eq).trim();
                 String[] value = line.substring(eq + 1).trim().split("\\s+");
-                if (key.startsWith("word:") && !value[0].isEmpty()) {
+                if (key.startsWith("label:") && !value[0].isEmpty()) {
+                    labels.add(Map.entry(java.util.regex.Pattern.compile("(^|[^\\p{L}\\p{N}])"
+                            + java.util.regex.Pattern.quote(normalize(key.substring(6))) + "($|[^\\p{L}\\p{N}])"),
+                            new Target(value[0], value.length > 1 ? value[1] : "fg")));
+                } else if (key.startsWith("word:") && !value[0].isEmpty()) {
                     String word = normalize(key.substring(5));
                     words.add(Map.entry(java.util.regex.Pattern.compile("(^|[^\\p{L}\\p{N}])"
                             + java.util.regex.Pattern.quote(word)), new Target(value[0], value.length > 1 ? value[1] : "fg")));
@@ -195,7 +251,8 @@ final class ModernIcons {
 
     private void onPaint(Event event) {
         if ((event.widget instanceof ToolBar || event.widget instanceof CTabFolder
-                || event.widget instanceof Tree || event.widget instanceof Table)
+                || event.widget instanceof Tree || event.widget instanceof Table
+                || smallImage(event.widget) != null)
                 && pending.add((Control) event.widget)) {
             Control control = (Control) event.widget;
             display.timerExec(80, () -> {
@@ -237,8 +294,12 @@ final class ModernIcons {
             String key = it.next();
             String[] parts = key.substring(9).split("/");
             Bundle owner = parts.length == 3 ? Platform.getBundle(parts[0]) : null;
-            if (owner != null && owner.getState() != Bundle.ACTIVE) {
-                continue; // later, without starting it ourselves
+            // A plug-in with its own start code: later, without starting it ourselves. Libraries
+            // without one (JFace) are never "active"; they are ready once resolved.
+            boolean library = owner != null && owner.getHeaders().get("Bundle-Activator") == null
+                    && (owner.getState() & (Bundle.RESOLVED | Bundle.STARTING | Bundle.ACTIVE)) != 0;
+            if (owner != null && owner.getState() != Bundle.ACTIVE && !library) {
+                continue;
             }
             it.remove();
             if (owner == null) {
@@ -299,6 +360,9 @@ final class ModernIcons {
                 if (target == null && isLaunch(item.getData())) {
                     // "1 ABAP Test Cockpit", "2 JUnit Test": by name without the number
                     target = byWords(item.getText().replaceFirst("^&?\\d+\\s+", ""));
+                }
+                if (target == null) {
+                    target = byLabel(item.getText());
                 }
                 if (target != null) {
                     Image shown = apply(image, target, target.color());
@@ -369,6 +433,8 @@ final class ModernIcons {
                 for (int i = top; i < end; i++) {
                     scanRow(table.getItem(i));
                 }
+            } else if (smallImage(control) != null) {
+                scanImage(control);
             } else if (control instanceof Tree tree) {
                 int[] budget = { 400 };
                 for (TreeItem item : tree.getItems()) {
@@ -382,6 +448,63 @@ final class ModernIcons {
         }
     }
 
+    /**
+     * The image of a button or label at icon size (up to 20 points), or null. Larger images
+     * (the warning or question symbol of a message, wizard banners) are never touched.
+     */
+    private static Image smallImage(Object widget) {
+        Image image = widget instanceof org.eclipse.swt.widgets.Button b ? b.getImage()
+                : widget instanceof org.eclipse.swt.widgets.Label l ? l.getImage()
+                : widget instanceof org.eclipse.swt.custom.CLabel l ? l.getImage() : null;
+        if (image == null || image.isDisposed()) {
+            return null;
+        }
+        org.eclipse.swt.graphics.Rectangle r = image.getBounds();
+        return r.width <= 20 && r.height <= 20 ? image : null;
+    }
+
+    /**
+     * A button or label with a small image and no id: by its tooltip, its own text, or (for an
+     * image label) the short text right next to it, e.g. "Clone a Git repository".
+     */
+    private void scanImage(Control control) {
+        Image image = smallImage(control);
+        if (image == null || own.containsKey(image) || applied.get(control) == image) {
+            return;
+        }
+        Target target = byLabel(control.getToolTipText());
+        if (target == null && control instanceof org.eclipse.swt.widgets.Button b) {
+            target = byLabel(b.getText());
+        } else if (target == null && control instanceof org.eclipse.swt.custom.CLabel l) {
+            target = byLabel(l.getText());
+        } else if (target == null) {
+            String beside = besideText(control);
+            if (beside.length() <= 48) { // a caption, not a message
+                target = byLabel(beside);
+            }
+        }
+        applied.put(control, image); // also when nothing matches: no second look
+        if (target == null) {
+            return;
+        }
+        Image shown = apply(image, target, target.color());
+        applied.put(control, shown);
+        if (control instanceof org.eclipse.swt.widgets.Button b) {
+            if (shown == image) {
+                b.setImage(blank()); // the native button copies the image; SWT skips setting the same one
+            }
+            b.setImage(shown);
+        } else if (control instanceof org.eclipse.swt.widgets.Label l) {
+            if (shown == image) {
+                l.setImage(blank());
+            }
+            l.setImage(shown);
+        } else if (control instanceof org.eclipse.swt.custom.CLabel l) {
+            l.setImage(shown);
+            l.redraw();
+        }
+    }
+
     private void scan(ToolItem item) {
         Image image = item.getImage();
         if (image == null || own.containsKey(image) || applied.get(item) == image
@@ -392,6 +515,12 @@ final class ModernIcons {
         if (target == null && isModel(item.getData())) {
             Object label = call(item.getData(), "getLocalizedLabel");
             target = byWords(label instanceof String l ? l : item.getToolTipText());
+        }
+        if (target == null) {
+            target = byLabel(item.getToolTipText());
+        }
+        if (target == null) {
+            target = byLabel(item.getText());
         }
         if (target == null) {
             return;
@@ -444,10 +573,20 @@ final class ModernIcons {
             return;
         }
         String type = data.getClass().getSimpleName();
+        String dim = null;
         if (type.equals("QuickAccessEntry")) {
             data = field(data, "element");
             if (data == null) {
                 return;
+            }
+        } else if (type.equals("DisplayItem")) {
+            // Customize Perspective: only the groups (action sets) at the top; their entries
+            // are commands with their own icons. Entries that are off are shown gray.
+            if (!(item instanceof TreeItem t) || t.getParentItem() != null) {
+                return;
+            }
+            if (!done.containsKey(image) && isGray(image)) { // Eclipse shows the icon of a group that is off in gray
+                dim = DISABLED;
             }
         } else if (!(type.contains("Descriptor") || type.contains("WizardElement") || type.contains("Perspective")
                 || type.startsWith("LaunchConfiguration") || type.endsWith("IUElement")
@@ -462,7 +601,7 @@ final class ModernIcons {
         if (target == null) {
             return;
         }
-        Image shown = apply(image, target, target.color());
+        Image shown = apply(image, target, dim != null ? dim : target.color());
         applied.put(item, shown);
         if (shown == image) {
             if (item instanceof TreeItem t) {
@@ -476,6 +615,25 @@ final class ModernIcons {
         } else if (item instanceof TableItem t) {
             t.setImage(shown);
         }
+    }
+
+    /** true if no visible pixel of the image has a color (the gray "disabled" variant). */
+    private static boolean isGray(Image image) {
+        org.eclipse.swt.graphics.ImageData data = image.getImageData();
+        int seen = 0;
+        for (int y = 0; y < data.height; y++) {
+            for (int x = 0; x < data.width; x++) {
+                if (data.getAlpha(x, y) < 128 && (data.alphaData != null || data.alpha >= 0)) {
+                    continue;
+                }
+                org.eclipse.swt.graphics.RGB c = data.palette.getRGB(data.getPixel(x, y));
+                if (Math.abs(c.red - c.green) > 16 || Math.abs(c.green - c.blue) > 16 || Math.abs(c.red - c.blue) > 16) {
+                    return false;
+                }
+                seen++;
+            }
+        }
+        return seen > 0;
     }
 
     private static Object field(Object o, String name) {
@@ -762,6 +920,27 @@ final class ModernIcons {
         String view = viewsByLabel.get(label);
         Target t = view == null ? null : map.get(view);
         return t != null ? t : map.get("menu:" + label);
+    }
+
+    /**
+     * The last resort for a button or menu entry without any known id: the first label: line
+     * of the map (in file order) whose words appear in its label or tooltip, e.g.
+     * "Refresh Tasks for All Projects" -> label:refresh. Keyboard shortcuts and a leading
+     * number ("1 ...") are ignored.
+     */
+    private Target byLabel(String text) {
+        if (text == null || text.isBlank() || labels.isEmpty()) {
+            return null;
+        }
+        int tab = text.indexOf('\t');
+        String t = normalize(tab >= 0 ? text.substring(0, tab) : text).replaceFirst("^\\d+ ", "")
+                .replaceAll("\\s*\\([^)]*\\)$", "");
+        for (Map.Entry<java.util.regex.Pattern, Target> e : labels) {
+            if (e.getKey().matcher(t).find()) {
+                return e.getValue();
+            }
+        }
+        return null;
     }
 
     /** "&Collapse All...  (⇧⌘X)" -> "collapse all (⇧⌘x)" */

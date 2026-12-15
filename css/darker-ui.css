@@ -23,7 +23,7 @@
  *   --text-bright   #EEFFFF   active text
  *   --text-dim      #616161   disabled / secondary
  *   --accent        #FF9800   accent (active tab, markers)
- *   --blue          #82AAFF   links
+ *   --blue          #82AAFF   section titles (links use the accent)
  ******************************************************************************/
 
 
@@ -58,7 +58,7 @@ ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_BG_END        { colo
 ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_TEXT_COLOR    { color: #B0BEC5; }
 ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_SELECTED_TEXT_COLOR { color: #EEFFFF; }
 
-ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #82AAFF; }
+ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #FF9800; }
 
 
 /* ########## Window, toolbar, status bar ########## */
@@ -396,9 +396,15 @@ Tree,
     swt-header-background-color: #212121;
 }
 
+/* Links in the accent color, as in IntelliJ Material (src/.../LinkStyle.java removes the
+   underline). The Light theme uses a darker orange (css/lighter-extra.css) for contrast. */
+Link {
+    swt-link-foreground-color: #FF9800;
+}
+
 Hyperlink,
 ImageHyperlink {
-    color: #82AAFF;
+    color: #FF9800;
 }
 
 Button.disabled {

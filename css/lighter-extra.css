@@ -12,3 +12,24 @@ IEclipsePreferences#org-eclipse-terminal-control:de-devprojekte-eclipsestyle {
         'GREEN=56,128,0'
         'BRIGHT_GREEN=72,150,0'
 }
+
+/* Links: the orange accent is too light as text on white, a darker orange reads better. */
+Link {
+    swt-link-foreground-color: #C46A00;
+}
+
+Hyperlink,
+ImageHyperlink {
+    color: #C46A00;
+}
+
+ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR {
+    color: #C46A00;
+}
+
+/* Links in editors (Ctrl+click) and in the console (stack traces): the same dark orange. */
+IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
+    preferences:
+        'ACTIVE_HYPERLINK_COLOR=196,106,0'
+        'HYPERLINK_COLOR=196,106,0'
+}

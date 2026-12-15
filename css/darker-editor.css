@@ -181,8 +181,8 @@ IEclipsePreferences#org-eclipse-jdt-ui:de-devprojekte-eclipsestyle {
 
 IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
     preferences:
-        'ACTIVE_HYPERLINK_COLOR=130,170,255'
-        'HYPERLINK_COLOR=130,170,255'
+        'ACTIVE_HYPERLINK_COLOR=255,152,0'
+        'HYPERLINK_COLOR=255,152,0'
         'CONTENT_ASSIST_BACKGROUND_COLOR=42,42,42'
         'CONTENT_ASSIST_FOREGROUND_COLOR=238,255,255'
         'org.eclipse.ui.workbench.INFORMATION_BACKGROUND=42,42,42'

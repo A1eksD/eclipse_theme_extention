@@ -192,6 +192,13 @@ final class FolderIcons {
     private final Map<Image, Boolean> own = new WeakHashMap<>();
     /** Our file icons per generic image and extension (overlays included). */
     private final Map<Image, Map<String, Image>> perExtension = new WeakHashMap<>();
+    /**
+     * The same icons by the pixels of the original and the extension, held for good: originals
+     * that a dialog creates and disposes again (e.g. on a preference page) would otherwise take
+     * our icon with them into the garbage collector undisposed. Bounded by the few distinct
+     * originals times the known extensions.
+     */
+    private final Map<String, Image> byContent = new HashMap<>();
     private final Set<Control> pending = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
     private record Loaded(Base base, ImageData x1, ImageData x2) {
@@ -412,7 +419,8 @@ final class FolderIcons {
             return false;
         }
         Image ours = perExtension.computeIfAbsent(image, k -> new HashMap<>())
-                .computeIfAbsent(name, n -> base != null ? create(image, base, n) : plain(n));
+                .computeIfAbsent(name, n -> byContent.computeIfAbsent(contentKey(image, n, base != null),
+                        k -> base != null ? create(image, base, n) : plain(n)));
         if (ours == null) {
             return false;
         }
@@ -513,6 +521,18 @@ final class FolderIcons {
             dump(name, now2 != null ? now2 : now1, new2 != null ? new2 : new1);
         }
         return new Image(display, provider);
+    }
+
+    private static String contentKey(Image image, String name, boolean overlays) {
+        if (!overlays) {
+            return name; // our plain icon does not depend on the original
+        }
+        ImageData data = image.getImageData(100);
+        int hash = java.util.Arrays.hashCode(data.data);
+        if (data.alphaData != null) {
+            hash = 31 * hash + java.util.Arrays.hashCode(data.alphaData);
+        }
+        return name + "/" + data.width + "x" + data.height + "/" + hash;
     }
 
     /** Only with -Dde.devprojekte.eclipsestyle.debug=true: save before/after as PNG. */

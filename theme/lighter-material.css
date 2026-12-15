@@ -45,7 +45,7 @@ ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_BG_END        { colo
 ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_TEXT_COLOR    { color: #383A42; }
 ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_SELECTED_TEXT_COLOR { color: #1E1F22; }
 
-ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #2F6FDB; }
+ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #FF9800; }
 
 
 /* ########## Window, toolbar, status bar ########## */
@@ -383,9 +383,15 @@ Tree,
     swt-header-background-color: #FFFFFF;
 }
 
+/* Links in the accent color, as in IntelliJ Material (src/.../LinkStyle.java removes the
+   underline). The Light theme uses a darker orange (css/lighter-extra.css) for contrast. */
+Link {
+    swt-link-foreground-color: #FF9800;
+}
+
 Hyperlink,
 ImageHyperlink {
-    color: #2F6FDB;
+    color: #FF9800;
 }
 
 Button.disabled {
@@ -449,4 +455,25 @@ IEclipsePreferences#org-eclipse-terminal-control:de-devprojekte-eclipsestyle {
     preferences:
         'GREEN=56,128,0'
         'BRIGHT_GREEN=72,150,0'
+}
+
+/* Links: the orange accent is too light as text on white, a darker orange reads better. */
+Link {
+    swt-link-foreground-color: #C46A00;
+}
+
+Hyperlink,
+ImageHyperlink {
+    color: #C46A00;
+}
+
+ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR {
+    color: #C46A00;
+}
+
+/* Links in editors (Ctrl+click) and in the console (stack traces): the same dark orange. */
+IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
+    preferences:
+        'ACTIVE_HYPERLINK_COLOR=196,106,0'
+        'HYPERLINK_COLOR=196,106,0'
 }

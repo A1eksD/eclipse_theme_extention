@@ -31,7 +31,7 @@
  *   --text-bright   #EEFFFF   active text
  *   --text-dim      #616161   disabled / secondary
  *   --accent        #FF9800   accent (active tab, markers)
- *   --blue          #82AAFF   links
+ *   --blue          #82AAFF   section titles (links use the accent)
  ******************************************************************************/
 
 
@@ -66,7 +66,7 @@ ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_BG_END        { colo
 ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_TEXT_COLOR    { color: #B0BEC5; }
 ColorDefinition#org-eclipse-ui-workbench-ACTIVE_NOFOCUS_TAB_SELECTED_TEXT_COLOR { color: #EEFFFF; }
 
-ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #82AAFF; }
+ColorDefinition#org-eclipse-ui-workbench-LINK_COLOR                       { color: #FF9800; }
 
 
 /* ########## Window, toolbar, status bar ########## */
@@ -404,9 +404,15 @@ Tree,
     swt-header-background-color: #212121;
 }
 
+/* Links in the accent color, as in IntelliJ Material (src/.../LinkStyle.java removes the
+   underline). The Light theme uses a darker orange (css/lighter-extra.css) for contrast. */
+Link {
+    swt-link-foreground-color: #FF9800;
+}
+
 Hyperlink,
 ImageHyperlink {
-    color: #82AAFF;
+    color: #FF9800;
 }
 
 Button.disabled {
@@ -640,8 +646,8 @@ IEclipsePreferences#org-eclipse-jdt-ui:de-devprojekte-eclipsestyle {
 
 IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
     preferences:
-        'ACTIVE_HYPERLINK_COLOR=130,170,255'
-        'HYPERLINK_COLOR=130,170,255'
+        'ACTIVE_HYPERLINK_COLOR=255,152,0'
+        'HYPERLINK_COLOR=255,152,0'
         'CONTENT_ASSIST_BACKGROUND_COLOR=42,42,42'
         'CONTENT_ASSIST_FOREGROUND_COLOR=238,255,255'
         'org.eclipse.ui.workbench.INFORMATION_BACKGROUND=42,42,42'
@@ -894,7 +900,7 @@ IEclipsePreferences#org-eclipse-ui-workbench#org-eclipse-ui-workbench:org-eclips
 /* org-eclipse-ui-themes: 21 of 21 keys with our colors */
 IEclipsePreferences#org-eclipse-ui-workbench#org-eclipse-ui-workbench:org-eclipse-ui-themes {
     preferences:
-        'ACTIVE_HYPERLINK_COLOR=130,170,255'
+        'ACTIVE_HYPERLINK_COLOR=255,152,0'
         'CONFLICTING_COLOR=255,83,112'
         'CONTENT_ASSIST_BACKGROUND_COLOR=42,42,42'
         'CONTENT_ASSIST_FOREGROUND_COLOR=238,255,255'
@@ -906,7 +912,7 @@ IEclipsePreferences#org-eclipse-ui-workbench#org-eclipse-ui-workbench:org-eclips
         'org.eclipse.ui.workbench.FORM_HEADING_WARNING_COLOR=255,203,107'
         'org.eclipse.ui.workbench.FORM_HEADING_INFO_COLOR=176,190,197'
         'ERROR_COLOR=255,83,112'
-        'HYPERLINK_COLOR=130,170,255'
+        'HYPERLINK_COLOR=255,152,0'
         'INCOMING_COLOR=130,170,255'
         'OUTGOING_COLOR=238,255,255'
         'RESOLVED_COLOR=195,232,141'

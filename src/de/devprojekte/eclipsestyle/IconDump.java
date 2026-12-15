@@ -56,6 +56,87 @@ final class IconDump {
             });
             return;
         }
+        if (view.startsWith("prefs:")) {
+            // prefs:<dir>: opens every preference page on its own, lists its links and old images.
+            File d = new File(view.substring(6));
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                try {
+                    PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
+                    java.util.List<org.eclipse.jface.preference.IPreferenceNode> nodes = org.eclipse.ui.PlatformUI.getWorkbench()
+                            .getPreferenceManager().getElements(org.eclipse.jface.preference.PreferenceManager.PRE_ORDER);
+                    prefPages(display, nodes, 0, d, out, new int[] { 0 });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
+        if (view.startsWith("move:")) {
+            // move:<command>: opens the dialog, then moves it (as a drag does) and resizes it,
+            // so the shell script can capture the screen meanwhile.
+            String command = view.substring(5);
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                java.util.Set<Shell> before = new java.util.HashSet<>(java.util.Arrays.asList(display.getShells()));
+                display.timerExec(3000, () -> {
+                    for (Shell sh : display.getShells()) {
+                        if (!before.contains(sh) && sh.isVisible()) {
+                            moveSteps(sh, 0);
+                            return;
+                        }
+                    }
+                    System.out.println("DEMO shown (no dialog)");
+                });
+                try {
+                    org.eclipse.ui.PlatformUI.getWorkbench().getService(org.eclipse.ui.handlers.IHandlerService.class)
+                            .executeCommand(command, null);
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
+        if (view.startsWith("dlgold:")) {
+            // dlgold:<dir>|cmd,cmd,...: opens each dialog, lists its images that are still Eclipse's
+            // own (tabs, toolbars, buttons, labels, first rows), prints it and closes it.
+            String[] parts = view.substring(7).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                try {
+                    PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
+                    dlgOld(display, parts[1].split(","), 0, d, out, new int[] { 0 });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
+        if (view.startsWith("views:")) {
+            // views:<dir>[|from|to]: opens every registered view in turn and lists the images that
+            // are still Eclipse's own (tab, toolbar, view menu, context menu), then the main menus.
+            String[] parts = view.substring(6).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(10000, () -> System.out.println("DEMO restored"));
+            display.timerExec(12000, () -> {
+                try {
+                    PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
+                    org.eclipse.ui.views.IViewDescriptor[] all = org.eclipse.ui.PlatformUI.getWorkbench().getViewRegistry()
+                            .getViews();
+                    int from = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+                    int to = parts.length > 2 ? Math.min(all.length, Integer.parseInt(parts[2])) : all.length;
+                    out.println("views " + all.length);
+                    sweepViews(display, all, from, to, d, out, new int[] { 0 });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            });
+            return;
+        }
         if (view.startsWith("imgs:")) {
             // imgs:<dir>|<command>: opens a dialog, shows each of its tabs in turn and dumps
             // every image in it (tabs, rows, buttons, labels, toolbar buttons) with its keys.
@@ -977,6 +1058,334 @@ final class IconDump {
         }
     }
 
+    private static void prefPages(Display display, java.util.List<org.eclipse.jface.preference.IPreferenceNode> nodes, int i,
+            File dir, PrintWriter out, int[] n) {
+        if (i >= nodes.size()) {
+            out.close();
+            System.out.println("DEMO shown prefs");
+            return;
+        }
+        String id = nodes.get(i).getId();
+        org.eclipse.jface.preference.PreferenceDialog dialog = null;
+        try {
+            dialog = org.eclipse.ui.dialogs.PreferencesUtil.createPreferenceDialogOn(
+                    org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell(), id, new String[] { id }, null);
+            dialog.setBlockOnOpen(false);
+            dialog.open();
+        } catch (RuntimeException ex) {
+            out.println("- page failed " + id + " " + ex);
+        }
+        org.eclipse.jface.preference.PreferenceDialog shown = dialog;
+        display.timerExec(700, () -> {
+            if (shown != null && shown.getShell() != null && !shown.getShell().isDisposed()) {
+                ModernIcons.scanNow(shown.getShell());
+                display.timerExec(300, () -> {
+                    Shell shell = shown.getShell();
+                    if (shell != null && !shell.isDisposed()) {
+                        out.println("= " + i + " " + id + " " + shell.getText());
+                        oldControls(shell, "pref " + id.substring(id.lastIndexOf('.') + 1), dir, out, n);
+                        shotTo(shell, new File(dir, String.format("p%03d.png", i)).getPath());
+                        out.flush();
+                        shown.close();
+                    }
+                    display.timerExec(200, () -> prefPages(display, nodes, i + 1, dir, out, n));
+                });
+            } else {
+                prefPages(display, nodes, i + 1, dir, out, n);
+            }
+        });
+    }
+
+    private static void moveSteps(Shell shell, int step) {
+        if (shell.isDisposed()) {
+            return;
+        }
+        org.eclipse.swt.graphics.Rectangle b = shell.getBounds();
+        if (step == 0) {
+            shell.setLocation(120, 120);
+            System.out.println("DEMO moving " + b.width + " " + b.height);
+            if (Boolean.getBoolean("de.devprojekte.eclipsestyle.hold")) {
+                shell.getDisplay().timerExec(40000, () -> System.out.println("DEMO shown held"));
+                return;
+            }
+        } else if (step <= 60) {
+            shell.setLocation(b.x + (step <= 30 ? 12 : -12), b.y + (step <= 30 ? 6 : -6));
+        } else if (step <= 100) {
+            shell.setSize(b.width + (step <= 80 ? 14 : -14), b.height + (step <= 80 ? 8 : -8));
+        } else {
+            System.out.println("DEMO shown moved");
+            return;
+        }
+        shell.getDisplay().timerExec(60, () -> moveSteps(shell, step + 1));
+    }
+
+    private static void dlgOld(Display display, String[] commands, int i, File dir, PrintWriter out, int[] n) {
+        if (i >= commands.length) {
+            out.close();
+            System.out.println("DEMO shown dialogs");
+            return;
+        }
+        java.util.Set<Shell> before = new java.util.HashSet<>(java.util.Arrays.asList(display.getShells()));
+        display.timerExec(3500, () -> {
+            Shell dialog = null;
+            for (Shell sh : display.getShells()) {
+                if (!before.contains(sh) && sh.isVisible()) {
+                    dialog = sh;
+                }
+            }
+            if (dialog == null) {
+                out.println("- no dialog for " + commands[i]);
+                dlgOld(display, commands, i + 1, dir, out, n);
+                return;
+            }
+            Shell shell = dialog;
+            ModernIcons.scanNow(shell);
+            display.timerExec(1000, () -> {
+                if (!shell.isDisposed()) {
+                    String where = "dlg " + commands[i].substring(commands[i].lastIndexOf('.') + 1);
+                    oldControls(shell, where, dir, out, n);
+                    oldRows(shell, where, dir, out, n);
+                    shotTo(shell, new File(dir, String.format("d%02d.png", i)).getPath());
+                    out.println("= " + i + " " + commands[i] + " " + shell.getText());
+                    out.flush();
+                    shell.close();
+                }
+                display.timerExec(800, () -> dlgOld(display, commands, i + 1, dir, out, n));
+            });
+        });
+        try {
+            org.eclipse.ui.PlatformUI.getWorkbench().getService(org.eclipse.ui.handlers.IHandlerService.class)
+                    .executeCommand(commands[i], null);
+        } catch (Exception ex) {
+            out.println("- command failed " + commands[i] + " " + ex);
+        }
+    }
+
+    private static void oldRows(Control c, String where, File dir, PrintWriter out, int[] n) {
+        if (!c.isVisible()) {
+            return;
+        }
+        if (c instanceof org.eclipse.swt.widgets.Table table) {
+            for (int i = 0; i < Math.min(table.getItemCount(), 40); i++) {
+                org.eclipse.swt.widgets.TableItem item = table.getItem(i);
+                old(item.getImage(), where + " row " + item.getText(), item.getData(), dir, out, n);
+            }
+        }
+        if (c instanceof org.eclipse.swt.widgets.Tree tree) {
+            for (org.eclipse.swt.widgets.TreeItem item : tree.getItems()) {
+                old(item.getImage(), where + " row " + item.getText(), item.getData(), dir, out, n);
+                if (item.getExpanded()) {
+                    for (org.eclipse.swt.widgets.TreeItem child : item.getItems()) {
+                        old(child.getImage(), where + " row   " + child.getText(), child.getData(), dir, out, n);
+                    }
+                }
+            }
+        }
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                oldRows(child, where, dir, out, n);
+            }
+        }
+    }
+
+    private static void sweepViews(Display display, org.eclipse.ui.views.IViewDescriptor[] all, int i, int to, File dir,
+            PrintWriter out, int[] n) {
+        if (i >= to) {
+            org.eclipse.ui.IWorkbenchWindow window = org.eclipse.ui.PlatformUI.getWorkbench().getWorkbenchWindows()[0];
+            org.eclipse.swt.widgets.Menu bar = window.getShell().getMenuBar();
+            for (org.eclipse.swt.widgets.MenuItem top : bar.getItems()) {
+                oldMenu(top.getMenu(), "main " + top.getText(), dir, out, n, 0);
+            }
+            oldControls(window.getShell(), "window", dir, out, n);
+            out.close();
+            System.out.println("DEMO shown views");
+            return;
+        }
+        org.eclipse.ui.views.IViewDescriptor desc = all[i];
+        org.eclipse.ui.IWorkbenchPage page = org.eclipse.ui.PlatformUI.getWorkbench().getWorkbenchWindows()[0].getActivePage();
+        org.eclipse.ui.IViewPart part = null;
+        boolean wasOpen = page.findViewReference(desc.getId()) != null;
+        System.out.println("DEMO view " + i + " " + desc.getId());
+        try {
+            part = page.showView(desc.getId());
+        } catch (Exception | LinkageError ex) {
+            out.println("- view failed " + desc.getId() + " " + ex);
+        }
+        org.eclipse.ui.IViewPart shown = part;
+        display.timerExec(1200, () -> {
+            if (shown != null) {
+                String where = "view " + desc.getId();
+                try {
+                    org.eclipse.swt.custom.CTabFolder stack = stackOf(shown.getSite().getShell(), desc.getId());
+                    if (stack != null) {
+                        ModernIcons.scanNow(stack);
+                        oldControls(stack, where, dir, out, n);
+                        contextMenus(stack, where, dir, out, n);
+                    }
+                    Object mm = shown.getViewSite().getActionBars().getMenuManager();
+                    if (mm instanceof org.eclipse.jface.action.MenuManager m) {
+                        oldMenu(m.createContextMenu(shown.getSite().getShell()), where + " menu", dir, out, n, 0);
+                    }
+                } catch (Exception | LinkageError ex) {
+                    out.println("- dump failed " + desc.getId() + " " + ex);
+                }
+                if (!wasOpen) {
+                    try {
+                        page.hideView(shown);
+                    } catch (Exception ex) {
+                        // keep
+                    }
+                }
+            }
+            out.flush();
+            sweepViews(display, all, i + 1, to, dir, out, n);
+        });
+    }
+
+    /** The view stack whose selected tab is the view with this id. */
+    private static org.eclipse.swt.custom.CTabFolder stackOf(Composite parent, String id) {
+        for (Control c : parent.getChildren()) {
+            if (c instanceof org.eclipse.swt.custom.CTabFolder f && f.getSelection() != null) {
+                Object model = f.getSelection().getData("modelElement");
+                try {
+                    if (model != null && id.equals(model.getClass().getMethod("getElementId").invoke(model))) {
+                        return f;
+                    }
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    // next
+                }
+            }
+            if (c instanceof Composite k) {
+                org.eclipse.swt.custom.CTabFolder f = stackOf(k, id);
+                if (f != null) {
+                    return f;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void contextMenus(Control c, String where, File dir, PrintWriter out, int[] n) {
+        if (c.getMenu() != null && c.getData("de.devprojekte.eclipsestyle.ctxDumped") == null) {
+            c.setData("de.devprojekte.eclipsestyle.ctxDumped", Boolean.TRUE);
+            oldMenu(c.getMenu(), where + " context " + c.getClass().getSimpleName(), dir, out, n, 0);
+        }
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                contextMenus(child, where, dir, out, n);
+            }
+        }
+    }
+
+    private static void old(Image image, String what, Object data, File dir, PrintWriter out, int[] n) {
+        if (image == null || image.isDisposed() || ModernIcons.isModern(image)) {
+            return;
+        }
+        String file = String.format("o%03d.png", n[0]++);
+        ImageLoader loader = new ImageLoader();
+        loader.data = new org.eclipse.swt.graphics.ImageData[] { image.getImageData(200) };
+        loader.save(new File(dir, file).getPath(), SWT.IMAGE_PNG);
+        out.println(file + " " + what + " | " + (data == null ? null : data.getClass().getName()) + " | "
+                + (data == null ? "" : ModernIcons.keys(data)) + " | " + known(image));
+    }
+
+    /** Which shared image this is (JFace dialog images, workbench shared images), for the map. */
+    private static String known(Image image) {
+        for (String key : new String[] { "dialog_messasge_info_image", "dialog_messasge_warning_image",
+                "dialog_message_error_image", "dialog_info_imageg", "dialog_warning_image", "dialog_error_image" }) {
+            if (org.eclipse.jface.resource.JFaceResources.getImage(key) == image) {
+                return "JFACE:" + key;
+            }
+        }
+        org.eclipse.ui.ISharedImages shared = org.eclipse.ui.PlatformUI.getWorkbench().getSharedImages();
+        for (java.lang.reflect.Field f : org.eclipse.ui.ISharedImages.class.getFields()) {
+            try {
+                if (f.getType() == String.class && shared.getImage((String) f.get(null)) == image) {
+                    return "SHARED:" + f.get(null);
+                }
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // next
+            }
+        }
+        org.eclipse.swt.graphics.Rectangle b = image.getBounds();
+        return "size=" + b.width + "x" + b.height;
+    }
+
+    private static void oldMenu(org.eclipse.swt.widgets.Menu menu, String path, File dir, PrintWriter out, int[] n,
+            int depth) {
+        if (menu == null || depth > 2) {
+            return;
+        }
+        try {
+            menu.notifyListeners(SWT.Show, new org.eclipse.swt.widgets.Event());
+        } catch (RuntimeException e) {
+            out.println("- menu failed " + path + " " + e);
+            return;
+        }
+        for (org.eclipse.swt.widgets.MenuItem item : menu.getItems()) {
+            old(item.getImage(), path + " > " + item.getText(), item.getData(), dir, out, n);
+            oldMenu(item.getMenu(), path + " > " + item.getText(), dir, out, n, depth + 1);
+        }
+        try {
+            menu.notifyListeners(SWT.Hide, new org.eclipse.swt.widgets.Event());
+        } catch (RuntimeException e) {
+            // ignore
+        }
+    }
+
+    /** Tabs and toolbar buttons (not tree or table contents) that still show Eclipse's image. */
+    private static void oldControls(Control c, String where, File dir, PrintWriter out, int[] n) {
+        if (!c.isVisible()) {
+            return;
+        }
+        if (c instanceof org.eclipse.swt.custom.CTabFolder f) {
+            for (org.eclipse.swt.custom.CTabItem item : f.getItems()) {
+                Object model = item.getData("modelElement");
+                old(item.getImage(), where + " tab " + item.getText(), model != null ? model : item.getData(), dir, out, n);
+            }
+        }
+        if (c instanceof ToolBar bar) {
+            for (ToolItem item : bar.getItems()) {
+                old(item.getImage(), where + " tool " + item.getToolTipText(), item.getData(), dir, out, n);
+            }
+        }
+        if (c instanceof org.eclipse.swt.widgets.Button b) {
+            old(b.getImage(), where + " button " + b.getText() + " tip=" + b.getToolTipText(), b.getData(), dir, out, n);
+        }
+        if (c instanceof org.eclipse.swt.widgets.Label l) {
+            old(l.getImage(), where + " label tip=" + l.getToolTipText() + " next='" + ModernIcons.besideText(l) + "'",
+                    l.getData(), dir, out, n);
+        }
+        if (c instanceof org.eclipse.swt.custom.CLabel l) {
+            old(l.getImage(), where + " clabel " + l.getText(), l.getData(), dir, out, n);
+        }
+        String cls = c.getClass().getSimpleName();
+        if (c instanceof org.eclipse.swt.widgets.Link l) {
+            Control[] sib = c.getParent().getChildren();
+            int at = java.util.Arrays.asList(sib).indexOf(c);
+            String prev = at > 0 && sib[at - 1] instanceof org.eclipse.swt.widgets.Label pl && pl.getImage() != null ? " AFTER-IMAGE" : "";
+            out.println("LINK " + where + " '" + l.getText().replace('\n', ' ') + "'" + prev + " fg=" + l.getLinkForeground());
+        } else if (cls.contains("Hyperlink") || cls.equals("FormText")) {
+            Object text = null;
+            Object img = null;
+            try {
+                text = c.getClass().getMethod("getText").invoke(c);
+                img = cls.equals("ImageHyperlink") ? c.getClass().getMethod("getImage").invoke(c) : null;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                // no text
+            }
+            out.println("HLINK " + cls + " " + where + " '" + text + "' fg=" + c.getForeground().getRGB() + (img != null ? " IMAGE" : ""));
+            if (img instanceof org.eclipse.swt.graphics.Image im) {
+                old(im, where + " imagelink " + text, c.getData(), dir, out, n);
+            }
+        }
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                oldControls(child, where, dir, out, n);
+            }
+        }
+    }
+
     private static org.eclipse.swt.custom.CTabFolder firstFolder(Composite parent) {
         for (Control c : parent.getChildren()) {
             if (c instanceof org.eclipse.swt.custom.CTabFolder f && f.getItemCount() > 1) {
@@ -1037,7 +1446,7 @@ final class IconDump {
         loader.data = new org.eclipse.swt.graphics.ImageData[] { image.getImageData(200) };
         loader.save(new File(dir, file).getPath(), SWT.IMAGE_PNG);
         out.println(file + " " + what + " | " + (data == null ? null : data.getClass().getName()) + " | "
-                + (data == null ? "" : ModernIcons.keys(data)));
+                + (data == null ? "" : ModernIcons.keys(data)) + " | " + known(image));
     }
 
     private static void imgWalk(Control c, File dir, PrintWriter out, int[] n) {
