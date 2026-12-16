@@ -79,7 +79,7 @@ VERSION=$(sed -n 's/^Bundle-Version: *//p' META-INF/MANIFEST.MF | tr -d '\r')
 NAME="de.devprojekte.eclipsestyle_${VERSION}.jar"
 mkdir -p dist
 rm -f dist/*.jar
-jar --create --file "dist/$NAME" --manifest META-INF/MANIFEST.MF plugin.xml LICENSE THIRD-PARTY-NOTICES.md theme icons \
+jar --create --file "dist/$NAME" --manifest META-INF/MANIFEST.MF plugin.xml LICENSE THIRD-PARTY-NOTICES.md theme icons syntaxes \
   fonts/Noto_Sans/OFL.txt \
   fonts/Noto_Sans/static/NotoSans-Regular.ttf fonts/Noto_Sans/static/NotoSans-Italic.ttf \
   fonts/Noto_Sans/static/NotoSans-Medium.ttf fonts/Noto_Sans/static/NotoSans-SemiBold.ttf \

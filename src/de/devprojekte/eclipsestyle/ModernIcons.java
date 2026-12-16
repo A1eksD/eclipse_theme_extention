@@ -75,17 +75,17 @@ final class ModernIcons {
     private static final String MENU_KEY = "de.devprojekte.eclipsestyle.modernIcons";
 
     /** Icon colors as in IntelliJ's new UI: light icons on the dark theme, dark ones on the light theme. */
-    private static final Map<String, String> COLORS = Theme.dark()
-            ? Map.ofEntries(
+    private static final Map<String, String> DARK_COLORS = Map.ofEntries(
                     Map.entry("fg", "#CED0D6"), Map.entry("dim", "#8C9099"), Map.entry(DISABLED, "#CED0D6"),
                     Map.entry("green", "#5FB865"), Map.entry("red", "#E06C75"), Map.entry("blue", "#548AF7"),
                     Map.entry("amber", "#D9A343"), Map.entry("yellow", "#E5C07B"), Map.entry("purple", "#B07FE0"),
-                    Map.entry("teal", "#4FB5A5"), Map.entry("orange", "#E08855"))
-            : Map.ofEntries(
+                    Map.entry("teal", "#4FB5A5"), Map.entry("orange", "#E08855"));
+    private static final Map<String, String> LIGHT_COLORS = Map.ofEntries(
                     Map.entry("fg", "#4C5059"), Map.entry("dim", "#6C707E"), Map.entry(DISABLED, "#4C5059"),
                     Map.entry("green", "#208A3C"), Map.entry("red", "#DB3B4B"), Map.entry("blue", "#3574F0"),
                     Map.entry("amber", "#C27D04"), Map.entry("yellow", "#B88A00"), Map.entry("purple", "#834DF0"),
                     Map.entry("teal", "#0E8A7E"), Map.entry("orange", "#D9601A"));
+    private static final Map<String, String> COLORS = Theme.dark() ? DARK_COLORS : LIGHT_COLORS;
 
     /** Color name of the icon each toolbar button got (for the hover, see ToolbarHover). */
     private static final Map<ToolItem, String> HUES = new java.util.WeakHashMap<>();
@@ -385,7 +385,21 @@ final class ModernIcons {
         try {
             for (MenuItem item : menu.getItems()) {
                 Image image = item.getImage();
-                if (image == null || own.containsKey(image) || applied.get(item) == image) {
+                if (image == null || applied.get(item) == image) {
+                    continue;
+                }
+                // Already one of ours (e.g. shared with a toolbar button): only the menu colors may differ
+                String ours = done.get(image) != null ? done.get(image) : ownKey.get(image);
+                if (ours != null) {
+                    int space = ours.indexOf(' ');
+                    Image inMenu = menuImage(ours.substring(0, space), ours.substring(space + 1));
+                    if (inMenu != null) {
+                        applied.put(item, inMenu);
+                        item.setImage(inMenu);
+                    }
+                    continue;
+                }
+                if (own.containsKey(image)) {
                     continue;
                 }
                 Target target = find(item.getData(), null);
@@ -405,6 +419,10 @@ final class ModernIcons {
                 }
                 if (target != null) {
                     Image shown = apply(image, target, target.color());
+                    Image inMenu = menuImage(target.icon(), target.color());
+                    if (inMenu != null) {
+                        shown = inMenu;
+                    }
                     applied.put(item, shown);
                     if (shown == image) {
                         item.setImage(blank()); // the native item copies the image; SWT skips setting the same one
@@ -1049,8 +1067,55 @@ final class ModernIcons {
             }
             images.put(key, image);
             own.put(image, Boolean.TRUE);
+            ownKey.put(image, key);
         }
         return image;
+    }
+
+    /** Icon and color of the images from image(...), for menus that need the other palette. */
+    private final Map<Image, String> ownKey = new WeakHashMap<>();
+
+    /**
+     * An icon for a menu entry, in the colors of the menu. macOS draws menus in the system
+     * appearance, whatever the Eclipse theme: with the Light theme on a dark Mac the menus are
+     * dark, and icons in the theme's colors (dark gray) would only show on hover. Null when the
+     * menu has the theme's appearance anyway.
+     */
+    private Image menuImage(String icon, String color) {
+        boolean darkMenus = systemDark();
+        if (darkMenus == Theme.dark()) {
+            return null;
+        }
+        String key = "menu " + darkMenus + " " + icon + " " + color;
+        Image image = images.get(key);
+        if (image == null || image.isDisposed()) {
+            File svg = recolored(icon, color, SIZE, darkMenus ? DARK_COLORS : LIGHT_COLORS);
+            if (svg == null) {
+                return null;
+            }
+            try {
+                image = ImageDescriptor.createFromURL(svg.toURI().toURL()).createImage(false, display);
+            } catch (IOException | RuntimeException e) {
+                return null;
+            }
+            images.put(key, image);
+            own.put(image, Boolean.TRUE);
+        }
+        return image;
+    }
+
+    private static java.lang.reflect.Method systemDark;
+
+    /** Whether macOS is in dark mode (SWT's own check; false elsewhere or if it is missing). */
+    private static boolean systemDark() {
+        try {
+            if (systemDark == null) {
+                systemDark = Class.forName("org.eclipse.swt.internal.cocoa.OS").getMethod("isSystemDarkAppearance");
+            }
+            return (Boolean) systemDark.invoke(null);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return Theme.dark();
+        }
     }
 
     private Image create(String icon, String color) {
@@ -1074,7 +1139,11 @@ final class ModernIcons {
 
     /** The Codicon with our color and a size of 16 (or smaller), written once to the state folder. */
     private File recolored(String icon, String color, int size) {
-        String hex = COLORS.getOrDefault(color, COLORS.get("fg"));
+        return recolored(icon, color, size, COLORS);
+    }
+
+    private File recolored(String icon, String color, int size, Map<String, String> palette) {
+        String hex = palette.getOrDefault(color, palette.get("fg"));
         boolean faded = DISABLED.equals(color);
         File file = new File(cache, icon + "-" + hex.substring(1).toLowerCase(Locale.ROOT)
                 + (faded ? "-a" + DISABLED_OPACITY.substring(2) : "") + (size != SIZE ? "-s" + size : "") + ".svg");

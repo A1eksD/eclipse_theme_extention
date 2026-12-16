@@ -172,6 +172,19 @@ final class FolderIcons {
         ext("jar", "jar", "war", "zip");
     }
 
+    /**
+     * Object type in abapGit file names (zcl_konto.clas.abap, zcl_konto.clas.testclasses.abap,
+     * zif_x.intf.abap, zdemo.prog.abap ...) -> icon. The metadata files (*.clas.xml) stay XML.
+     */
+    private static final Map<String, String> ABAPGIT = Map.of(
+            "clas", "abap_class", "intf", "abap_interface", "prog", "abap_program",
+            "fugr", "function_group", "ddls", "cds", "ddlx", "cds", "dcls", "cds",
+            "bdef", "behavior", "srvd", "cds_service");
+
+    /** abapGit source extensions besides .abap (CDS, behavior and service definitions). */
+    private static final java.util.Set<String> ABAPGIT_SOURCE = java.util.Set.of(
+            "abap", "asddls", "asddlxs", "asdcls", "asbdef", "srvdsrv");
+
     private static void ext(String art, String... extensions) {
         for (String e : extensions) {
             EXTENSIONS.put(e, art);
@@ -254,6 +267,9 @@ final class FolderIcons {
             }
         }
         for (String name : EXTENSIONS.values()) {
+            loadArt(own, name);
+        }
+        for (String name : ABAPGIT.values()) {
             loadArt(own, name);
         }
         art.values().removeIf(a -> a[0] == null);
@@ -482,7 +498,15 @@ final class FolderIcons {
         if (dot < 0 || dot == name.length() - 1) {
             return null;
         }
-        return EXTENSIONS.get(name.substring(dot + 1));
+        String extension = name.substring(dot + 1);
+        if (ABAPGIT_SOURCE.contains(extension)) {
+            // The object type is the second part: zcl_konto.clas[.testclasses].abap
+            String[] parts = name.split("\\.");
+            if (parts.length >= 3 && ABAPGIT.containsKey(parts[1])) {
+                return ABAPGIT.get(parts[1]);
+            }
+        }
+        return EXTENSIONS.get(extension);
     }
 
     // ------------------------------------------------------------ Replacing

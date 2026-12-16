@@ -1,0 +1,24 @@
+/*
+ * TextMate colors for local ABAP files (Dark), part of the Darker Material plugin (EPL-2.0).
+ * Material Darker palette, the same as for Java and the SAP ABAP editor in theme/darker-material.css.
+ * Only used for the scope source.abap (see plugin.xml), other languages keep their theme.
+ */
+.comment { color: rgb(97, 97, 97); font-style: italic; }
+.comment.block.documentation { color: rgb(97, 97, 97); font-style: italic; }
+.keyword.other.documentation { color: rgb(199, 146, 234); }
+.entity.name.tag { color: rgb(84, 84, 84); }
+.keyword { color: rgb(199, 146, 234); }
+.keyword.operator { color: rgb(137, 221, 255); font-style: normal; }
+.keyword.other.pragma { color: rgb(137, 221, 255); font-style: normal; }
+.string { color: rgb(195, 232, 141); }
+.constant.character.escape { color: rgb(137, 221, 255); }
+.punctuation.section.embedded { color: rgb(137, 221, 255); }
+.constant.numeric { color: rgb(247, 140, 108); }
+.constant.language { color: rgb(255, 83, 112); }
+.variable.language { color: rgb(255, 83, 112); font-style: italic; }
+.variable.other.field-symbol { color: rgb(240, 113, 120); }
+.entity.name.type { color: rgb(255, 203, 107); }
+.support.type { color: rgb(255, 203, 107); }
+.entity.name.function { color: rgb(130, 170, 255); }
+.support.function { color: rgb(130, 170, 255); }
+.punctuation.terminator { color: rgb(137, 221, 255); }

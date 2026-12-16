@@ -39,4 +39,32 @@
    <extension point="org.eclipse.ui.startup">
       <startup class="de.devprojekte.eclipsestyle.AccentGlow"/>
    </extension>
+
+   <!--
+      Colors for local ABAP files (*.abap, e.g. abapGit or abaplint projects) without an SAP
+      system: SAP's own editor only opens objects from a system. Own grammar and colors
+      (syntaxes/abap), shown with TextMate (TM4E). The content type is text, so Eclipse opens
+      these files in its Generic Text Editor (bound to text). Without TM4E these extensions
+      are simply ignored.
+   -->
+   <extension point="org.eclipse.core.contenttype.contentTypes">
+      <content-type id="de.devprojekte.eclipsestyle.abap" name="ABAP Source (local file)"
+            base-type="org.eclipse.core.runtime.text" priority="normal" file-extensions="abap"/>
+   </extension>
+   <extension point="org.eclipse.tm4e.registry.grammars">
+      <grammar scopeName="source.abap" path="syntaxes/abap/abap.tmLanguage.json"/>
+      <scopeNameContentTypeBinding scopeName="source.abap" contentTypeId="de.devprojekte.eclipsestyle.abap"/>
+   </extension>
+   <extension point="org.eclipse.tm4e.languageconfiguration.languageConfigurations">
+      <languageConfiguration contentTypeId="de.devprojekte.eclipsestyle.abap"
+            path="syntaxes/abap/abap.language-configuration.json"/>
+   </extension>
+   <extension point="org.eclipse.tm4e.ui.themes">
+      <theme id="de.devprojekte.eclipsestyle.abap.dark" name="Darker Material (ABAP)"
+            path="syntaxes/abap/abap-dark.css" dark="true"/>
+      <theme id="de.devprojekte.eclipsestyle.abap.light" name="Lighter Material (ABAP)"
+            path="syntaxes/abap/abap-light.css"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.abap.dark" scopeName="source.abap" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.abap.light" scopeName="source.abap" whenDark="false"/>
+   </extension>
 </plugin>

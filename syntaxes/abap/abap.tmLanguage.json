@@ -1,0 +1,188 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "ABAP",
+  "scopeName": "source.abap",
+  "comment": "ABAP grammar of the Darker Material plugin (own work, EPL-2.0). For local .abap files; ABAP is case-insensitive.",
+  "fileTypes": [
+    "abap"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#code"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.full.abap",
+          "match": "^\\*.*$"
+        },
+        {
+          "name": "comment.block.documentation.abap",
+          "begin": "\\\"!",
+          "end": "$",
+          "patterns": [
+            {
+              "name": "keyword.other.documentation.abap",
+              "match": "@(?:parameter|raising|exception)\\b"
+            },
+            {
+              "name": "entity.name.tag.abap",
+              "match": "</?[a-zA-Z][^>]*>"
+            }
+          ]
+        },
+        {
+          "name": "comment.line.double-quote.abap",
+          "match": "\\\".*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.single.abap",
+          "begin": "'",
+          "end": "'(?!')",
+          "patterns": [
+            {
+              "name": "constant.character.escape.abap",
+              "match": "''"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.other.abap",
+          "begin": "`",
+          "end": "`(?!`)",
+          "patterns": [
+            {
+              "name": "constant.character.escape.abap",
+              "match": "``"
+            }
+          ]
+        },
+        {
+          "name": "string.template.abap",
+          "begin": "\\|",
+          "end": "\\|",
+          "patterns": [
+            {
+              "name": "constant.character.escape.abap",
+              "match": "\\\\[|{}\\\\nrt]"
+            },
+            {
+              "name": "meta.embedded.abap",
+              "begin": "\\{",
+              "end": "\\}",
+              "beginCaptures": {
+                "0": {
+                  "name": "punctuation.section.embedded.abap"
+                }
+              },
+              "endCaptures": {
+                "0": {
+                  "name": "punctuation.section.embedded.abap"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "#strings"
+                },
+                {
+                  "include": "#code"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "code": {
+      "patterns": [
+        {
+          "name": "keyword.other.pragma.abap",
+          "match": "##\\w+(?:\\[[^\\]]*\\])*"
+        },
+        {
+          "name": "variable.other.field-symbol.abap",
+          "match": "<[a-zA-Z_][\\w/]*>"
+        },
+        {
+          "comment": "declarations: CLASS x DEFINITION, METHODS x, TYPE [REF TO|TABLE OF] x, INHERITING FROM x ...",
+          "match": "(?i)(?<![\\w\\-~>/])(class|interface|inheriting\\s+from|interfaces|raising|type\\s+ref\\s+to|like\\s+ref\\s+to|type\\s+(?:standard\\s+|sorted\\s+|hashed\\s+|any\\s+)?table\\s+of|type\\s+range\\s+of|type\\s+line\\s+of|like\\s+line\\s+of|type|like)\\s+(?!(?:standard|sorted|hashed|any|table|ref|range|line|value|of|to|deferred|load|definition|implementation|abstract|final|pool)\\b)([a-zA-Z_/][\\w/]*(?:=>[\\w/]+)?)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.abap"
+            },
+            "2": {
+              "name": "entity.name.type.abap"
+            }
+          }
+        },
+        {
+          "match": "(?i)(?<![\\w\\-~>/])(methods|class-methods|method|events|class-events|aliases)\\s+([a-zA-Z_/][\\w/~]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.other.abap"
+            },
+            "2": {
+              "name": "entity.name.function.abap"
+            }
+          }
+        },
+        {
+          "name": "keyword.other.abap",
+          "match": "(?i)(?<![\\w\\-~>/])(?:class\\-data|class\\-methods|class\\-events|class\\-pool|field\\-symbols|field\\-symbol|move\\-corresponding|read\\-only|select\\-options|selection\\-screen|start\\-of\\-selection|end\\-of\\-selection|top\\-of\\-page|end\\-of\\-page|at\\-first|authority\\-check|type\\-pools|type\\-pool|function\\-pool|line\\-count|line\\-size|no\\-gaps|no\\-gap|is\\-supplied|sort\\-by)(?![\\w\\-/])"
+        },
+        {
+          "name": "variable.language.abap",
+          "match": "(?i)(?<![\\w\\-~>/])(?:me|super|sy|syst)(?=\\s*(?:->|-|$|[\\s.,)]))"
+        },
+        {
+          "name": "constant.language.abap",
+          "match": "(?i)(?<![\\w\\-~>/])(?:abap_true|abap_false|abap_undefined|space)(?![\\w\\-/])"
+        },
+        {
+          "name": "support.type.abap",
+          "match": "(?i)(?<=type\\s)\\s*(?:string|xstring|i|int8|p|c|n|d|t|f|x|decfloat16|decfloat34|utclong|abap_bool|any|data|simple|numeric|clike|csequence|xsequence|object|table)(?![\\w\\-/])"
+        },
+        {
+          "name": "entity.name.type.abap",
+          "match": "[a-zA-Z_/][\\w/]*(?==>)"
+        },
+        {
+          "name": "support.function.abap",
+          "match": "(?i)(?<![\\w\\-~>/])(?:contains_any_not_of|substring_before|concat_lines_of|contains_any_of|substring_after|utclong_current|substring_from|count_any_of|substring_to|utclong_diff|find_any_of|line_exists|shift_right|utclong_add|from_mixed|line_index|shift_left|numofchar|substring|translate|char_off|condense|contains|distance|find_end|to_lower|to_mixed|to_upper|matches|replace|rescale|reverse|segment|xsdbool|xstrlen|escape|insert|repeat|strlen|boolc|boolx|count|floor|lines|log10|match|round|trunc|ceil|cmax|cmin|find|frac|ipow|nmax|nmin|sign|sqrt|abs|exp|log)(?=\\()"
+        },
+        {
+          "name": "keyword.other.abap",
+          "match": "(?i)(?<![\\w\\-~>/])(?:implementations|endenhancement|implementation|initialization|corresponding|endinterface|redefinition|transporting|concatenate|destination|endfunction|enhancement|non\\-unique|occurrences|transaction|components|definition|descending|duplicates|endprovide|exceptions|inheriting|interfaces|obligatory|occurrence|parameters|respecting|appending|ascending|assigning|authority|bypassing|comparing|constants|endmethod|endmodule|endselect|exception|exporting|importing|instances|interface|parameter|partially|preferred|protected|receiving|reference|resumable|returning|secondary|separated|structure|translate|abstract|adjacent|assigned|byte\\-ca|byte\\-cn|byte\\-co|byte\\-cs|byte\\-na|byte\\-ns|changing|condense|continue|critical|currency|decimals|deferred|deleting|describe|distinct|duration|endcatch|endclass|endwhile|function|harmless|ignoring|instance|matching|messages|multiply|optional|rollback|standard|subtract|suppress|transfer|unassign|aliases|between|cleanup|collect|comment|default|dynamic|endcase|endexec|endform|endloop|entries|extract|friends|handler|include|initial|message|methods|package|perform|primary|private|provide|raising|refresh|replace|results|section|statics|testing|append|assert|assign|binary|blanks|commit|create|define|delete|divide|elseif|endtry|events|fields|filter|format|global|hashed|having|insert|length|medium|method|modify|module|occurs|offset|others|output|public|ranges|reader|reduce|reject|report|return|search|select|shared|single|sorted|static|submit|supply|switch|tables|unique|unpack|update|values|alias|begin|bound|catch|check|class|clear|close|count|empty|endat|enddo|endif|endon|event|exact|fetch|field|final|first|group|index|inner|level|lines|local|lower|order|outer|raise|range|retry|shift|short|split|table|times|title|types|until|upper|using|value|where|while|write|base|call|case|cast|cond|conv|data|else|enum|exec|exit|find|form|free|from|init|into|join|left|like|line|load|loop|mode|move|next|null|open|read|risk|rows|sign|size|skip|sort|test|then|type|when|with|work|zero|add|all|and|any|end|for|get|key|let|log|low|new|not|out|ref|set|sum|try|via|xsd|as|at|bt|by|ca|cn|co|cp|cs|do|eq|ge|gt|id|if|in|is|le|lt|na|nb|ne|np|ns|of|on|or|to|up)(?![\\w\\-/])"
+        },
+        {
+          "name": "entity.name.function.abap",
+          "match": "(?<=->|=>|~)[a-zA-Z_/][\\w/]*|[a-zA-Z_/][\\w/~]*(?=\\()"
+        },
+        {
+          "name": "constant.numeric.abap",
+          "match": "(?<![\\w\\-])\\d+(?![\\w])"
+        },
+        {
+          "name": "keyword.operator.abap",
+          "match": "->|=>|\\?=|(?<=\\s)(?:\\+=|-=|\\*=|/=|&&|<>|<=|>=|\\*\\*|[=<>+\\-*/&])(?=\\s)|@|#|\\bcond\\b"
+        },
+        {
+          "name": "punctuation.terminator.abap",
+          "match": "[.,:]"
+        }
+      ]
+    }
+  }
+}

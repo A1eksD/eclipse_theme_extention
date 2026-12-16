@@ -114,15 +114,128 @@ final class ModernTabs {
                 }
                 return;
             }
-            if (e.widget instanceof TabFolder folder && folder.getData(KEY) == null) {
-                folder.setData(KEY, Boolean.TRUE);
-                try {
-                    new ModernTabs(folder);
-                } catch (RuntimeException ex) {
-                    // keep the native tabs
-                }
+            if (e.widget instanceof TabFolder folder) {
+                modernize(folder);
+                return;
+            }
+            if (e.widget instanceof org.eclipse.swt.widgets.Composite sap && sap.getData(KEY) == null
+                    && SAP_TABS.equals(sap.getClass().getName())) {
+                sap.setData(KEY, Boolean.TRUE);
+                sapTabs(sap);
             }
         });
+        // A native TabFolder in a view (e.g. the ABAP debugger's Tables view) may never get a
+        // paint event; every one is laid out, though. Views restored at startup already exist.
+        display.addFilter(SWT.Resize, e -> {
+            if (e.widget instanceof TabFolder folder) {
+                modernize(folder);
+            }
+        });
+        for (org.eclipse.swt.widgets.Shell shell : display.getShells()) {
+            existing(shell);
+        }
+
+    }
+
+    /** SAP's own tab folder (e.g. Table Data / Columns in the ABAP debugger's Tables view). */
+    private static final String SAP_TABS = "com.sap.ui.controls.swt.composites.tabs.TabFolder";
+
+    /**
+     * SAP's tab folder draws classic tabs and a square frame around its page. The frame lies on
+     * the edge of the rounded view card, whose corners cut it off. Its colors can be set: the
+     * frame, shadow and highlight get the color behind it (so it disappears), the selected tab
+     * the pill color, the texts the theme's.
+     */
+    private static void sapTabs(org.eclipse.swt.widgets.Composite folder) {
+        RGB behind = folder.getParent().getBackground().getRGB();
+        RGB text = folder.getParent().getForeground().getRGB();
+        try {
+            set(folder, "setBorderColor", behind);
+            set(folder, "setShadowColor", behind);
+            set(folder, "setHighlightColor", behind);
+            set(folder, "setGradientStartColor", SELECTED);
+            set(folder, "setGradientEndColor", SELECTED);
+            set(folder, "setSeparatorColor", LINE);
+            set(folder, "setTextColor", text);
+            set(folder, "setSelectedTextColor", text);
+            folder.redraw();
+            if (Boolean.getBoolean("de.devprojekte.eclipsestyle.debug")) {
+                System.out.println("SAPTABS styled in " + folder.getParent().getClass().getName());
+            }
+            int header = (Integer) folder.getClass().getMethod("getHeaderHeight").invoke(folder);
+            for (Control sibling : folder.getParent().getChildren()) {
+                if (sibling != folder && sibling instanceof org.eclipse.swt.widgets.Composite row) {
+                    fitHeader(row, header);
+                    row.addListener(SWT.Resize, e -> fitHeader(row, header));
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            if (Boolean.getBoolean("de.devprojekte.eclipsestyle.debug")) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    /**
+     * A row that SAP lays over the tab strip (e.g. the "Enter Table Name" field) was sized for the
+     * smaller macOS font: it grows to its own height, as far as the strip allows.
+     */
+    private static void fitHeader(org.eclipse.swt.widgets.Composite row, int header) {
+        if (row.isDisposed() || !row.isVisible()) {
+            return;
+        }
+        Rectangle b = row.getBounds();
+        if (b.y > header || b.height <= 0) {
+            return; // not in the strip
+        }
+        int room = header - b.y;
+        // SAP fixes the height of the field and label (heightHint 14, measured with the macOS font)
+        for (Control child : row.getChildren()) {
+            if (child.getLayoutData() instanceof org.eclipse.swt.layout.GridData data && data.heightHint > 0) {
+                int need = Math.min(child.computeSize(SWT.DEFAULT, SWT.DEFAULT).y, room);
+                if (need > data.heightHint) {
+                    data.heightHint = need;
+                }
+            }
+        }
+        int want = Math.min(row.computeSize(b.width, SWT.DEFAULT, true).y, room);
+        if (want > b.height) {
+            row.setSize(b.width, want);
+            row.layout(true);
+        }
+    }
+
+    private static void set(Object target, String method, RGB value) throws ReflectiveOperationException {
+        target.getClass().getMethod(method, RGB.class).invoke(target, value);
+    }
+
+    private static void existing(Control control) {
+        if (control instanceof TabFolder folder) {
+            modernize(folder);
+        }
+        if (control instanceof org.eclipse.swt.widgets.Composite composite) {
+            for (Control child : composite.getChildren()) {
+                existing(child);
+            }
+        }
+    }
+
+    private static void modernize(TabFolder folder) {
+        if (folder.getData(KEY) != null || folder.isDisposed()) {
+            return;
+        }
+        folder.setData(KEY, Boolean.TRUE);
+        try {
+            new ModernTabs(folder);
+            if (Boolean.getBoolean("de.devprojekte.eclipsestyle.debug")) {
+                System.out.println("TABS modern " + folder.getItemCount() + " in " + folder.getShell().getText());
+            }
+        } catch (RuntimeException ex) {
+            // keep the native tabs
+            if (Boolean.getBoolean("de.devprojekte.eclipsestyle.debug")) {
+                ex.printStackTrace();
+            }
+        }
     }
 
     /**

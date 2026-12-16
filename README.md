@@ -116,6 +116,11 @@ longer fit, the dialog gets wider once.
 - Turn off: `-vmargs -Dde.devprojekte.eclipsestyle.tabs=false`.
 - Code: `src/de/devprojekte/eclipsestyle/ModernTabs.java`.
 
+Native tab folders inside views (not only in dialogs) get the same strip. SAP's own tab folder
+(e.g. *Table Data* / *Columns* in the ABAP debugger's *Tables* view) loses its square frame,
+which the rounded view card cut off at the corners: frame colors as the background, the selected
+tab in the pill color. The field next to the tabs (*Enter Table Name*) gets the height the font needs.
+
 ### Rounded boxes
 
 Lists, trees, tables and panels with a border (e.g. in *New*, *Open Resource*, *Run Configurations*,
@@ -248,6 +253,20 @@ macOS font). The same icons appear in the Package Explorer and in the editor tab
 | `.gitignore`, `.gitattributes` | orange branch |
 | `.txt`, `.log` | page with grey lines |
 
+**Colors for local ABAP files.** SAP's ABAP editor only opens objects from an SAP system. Local
+`.abap` files (abapGit, abaplint, exercises without a system) therefore open in Eclipse's Generic
+Text Editor with an own ABAP grammar (`syntaxes/abap`, TextMate/TM4E, part of Eclipse): keywords,
+strings and string templates, numbers, comments and ABAP Doc, pragmas, field symbols, types and
+class names, method names, `me`/`sy`/`abap_true`. Dark uses the Material colors of the Java and
+SAP editors, Light the Material Lighter palette. The colors only
+apply to ABAP, other languages keep their TextMate theme. Without TM4E, nothing changes.
+
+Local ABAP files in abapGit format (e.g. from abaplint or abapGit projects) get the icon of their
+object type from the second part of the name: `zcl_konto.clas.abap` and
+`zcl_konto.clas.testclasses.abap` class, `.intf.abap` interface, `.prog.abap` program,
+`.fugr.*.abap` function group, `.ddls.asddls` CDS, `.bdef.asbdef` behavior definition. Other
+`.abap` files get the program icon; the metadata files (`.clas.xml`) stay XML.
+
 **ABAP objects:** class (blue circle "C"), interface (green circle "I"), program (purple `>_`),
 include, function group (purple folder "F"), function module (purple circle "F"), CDS view and
 metadata extension (teal cylinder), service definition/binding (cylinder with a blue square),
@@ -362,6 +381,10 @@ replaced by flat line icons: the **Codicons** of Visual Studio Code (CC BY 4.0, 
 | **CDS editor** | keywords and annotations purple, types yellow, strings green |
 | Content assist, hover, Javadoc | dark popups `#2A2A2A` |
 | `.properties` files | matching colors |
+
+**Menu icons in the menu's colors (macOS).** macOS draws menus in the system appearance, whatever
+the Eclipse theme. With the Light theme on a dark Mac the menus are dark, so their entries get the
+light icons (and the dark ones in the opposite case); toolbars keep the theme's icons.
 
 ### Color palette
 

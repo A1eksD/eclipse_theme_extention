@@ -56,8 +56,98 @@ final class IconDump {
             });
             return;
         }
-        if (view.startsWith("toggle:")) {
-            // toggle:<dir>: JFace standard dialogs (message with "remember" box, question, input,
+        if (view.startsWith("extfile:")) {
+            // extfile:<dir>|<absolute file>: opens a file outside the workspace like File > Open File
+            String[] parts = view.substring(8).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(12000, () -> {
+                try {
+                    org.eclipse.ui.IWorkbenchPage page = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+                    page.closeAllEditors(false);
+                    Object store = rcall(rcall(cls("org.eclipse.core.filesystem", "org.eclipse.core.filesystem.EFS"), "getLocalFileSystem"),
+                            "getStore", new File(parts[1]).toURI());
+                    Class<?> storeType = cls("org.eclipse.core.filesystem", "org.eclipse.core.filesystem.IFileStore");
+                    Object editor = cls("org.eclipse.ui.ide", "org.eclipse.ui.ide.IDE")
+                            .getMethod("openEditorOnFileStore", org.eclipse.ui.IWorkbenchPage.class, storeType).invoke(null, page, store);
+                    System.out.println("EDITOR external " + ((org.eclipse.ui.IEditorPart) editor).getSite().getId());
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+                System.out.println("DEMO shown extfile");
+            });
+            return;
+        }
+        if (view.startsWith("files:")) {
+            // files:<dir>|<project>/<folder>: refreshes the folder, opens its files, reveals them
+            // in the Package Explorer and takes a picture of the window (file icons in tree and tabs)
+            String[] parts = view.substring(6).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(12000, () -> {
+                try {
+                    Object root = rcall(rcall(cls("org.eclipse.core.resources", "org.eclipse.core.resources.ResourcesPlugin"),
+                            "getWorkspace"), "getRoot");
+                    Object folder = rcall(root, "getFolder", new org.eclipse.core.runtime.Path(parts[1]));
+                    rcall(rcall(folder, "getProject"), "refreshLocal", 2, null); // DEPTH_INFINITE
+                    org.eclipse.ui.IWorkbenchPage page = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+                    page.setPerspective(org.eclipse.ui.PlatformUI.getWorkbench().getPerspectiveRegistry()
+                            .findPerspectiveWithId("org.eclipse.jdt.ui.JavaPerspective"));
+                    Class<?> ide = cls("org.eclipse.ui.ide", "org.eclipse.ui.ide.IDE");
+                    Class<?> fileType = cls("org.eclipse.core.resources", "org.eclipse.core.resources.IFile");
+                    Object[] members = (Object[]) rcall(folder, "members");
+                    page.closeAllEditors(false);
+                    String first = System.getProperty("de.devprojekte.eclipsestyle.first", "");
+                    Object last = null;
+                    for (Object r : members) {
+                        if (fileType.isInstance(r) && !String.valueOf(rcall(r, "getName")).endsWith(".xml")) {
+                            Object editor = ide.getMethod("openEditor", org.eclipse.ui.IWorkbenchPage.class, fileType, boolean.class)
+                                    .invoke(null, page, r, false);
+                            System.out.println("EDITOR " + rcall(r, "getName") + " " + ((org.eclipse.ui.IEditorPart) editor).getSite().getId());
+                            if (String.valueOf(rcall(r, "getName")).equals(first)) {
+                                last = editor;
+                            }
+                        }
+                    }
+                    if (last != null) {
+                        page.activate((org.eclipse.ui.IEditorPart) last);
+                    }
+                    if (last == null) {
+                        org.eclipse.ui.IViewPart explorer = page.showView("org.eclipse.jdt.ui.PackageExplorer");
+                        ((org.eclipse.ui.part.ISetSelectionTarget) explorer)
+                                .selectReveal(new org.eclipse.jface.viewers.StructuredSelection(members));
+                    } else {
+                        page.setPartState(page.getReference((org.eclipse.ui.IEditorPart) last), org.eclipse.ui.IWorkbenchPage.STATE_MAXIMIZED);
+                        org.eclipse.ui.IEditorPart shown = (org.eclipse.ui.IEditorPart) last;
+                        display.timerExec(3000, () -> {
+                            Control text = shown.getAdapter(Control.class);
+                            if (text instanceof org.eclipse.swt.custom.StyledText st) {
+                                for (org.eclipse.swt.custom.StyleRange r : st.getStyleRanges()) {
+                                    if (r.start > 6000) {
+                                        break;
+                                    }
+                                    org.eclipse.swt.graphics.RGB c = r.foreground == null ? null : r.foreground.getRGB();
+                                    System.out.println("STYLE '" + st.getText(r.start, r.start + r.length - 1).replace("\n", "\\n") + "' "
+                                            + (c == null ? "default" : String.format("#%02x%02x%02x", c.red, c.green, c.blue))
+                                            + ((r.fontStyle & SWT.ITALIC) != 0 ? " italic" : ""));
+                                }
+                            }
+                        });
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+                display.timerExec(4000, () -> {
+                    Shell shell = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+                    shotTo(shell, new File(d, "f.png").getPath());
+                    tabColors(shell);
+                    System.out.println("DEMO shown files");
+                });
+            });
+            return;
+        }
+        if (view.startsWith("stddlg:")) {
+            // stddlg:<dir>: JFace standard dialogs (message with "remember" box, question, input,
             // error with details, list selection), checked for cut-off text
             File d = new File(view.substring(7));
             d.mkdirs();
@@ -121,7 +211,7 @@ final class IconDump {
                 } catch (Exception ex) {
                     ex.printStackTrace();
                 }
-                System.out.println("DEMO shown toggle");
+                System.out.println("DEMO shown stddlg");
             });
             return;
         }
@@ -395,6 +485,82 @@ final class IconDump {
                 } catch (Exception ex) {
                     System.out.println("DEMO command failed " + ex);
                 }
+            });
+            return;
+        }
+        if (view.startsWith("viewtree:")) {
+            // viewtree:<dir>|<view id>: opens a view, prints its control tree (class, border,
+            // bounds, tab renderer) and takes a picture of the window
+            String[] parts = view.substring(9).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(12000, () -> {
+                try {
+                    org.eclipse.ui.IWorkbenchPage page = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+                    org.eclipse.ui.IViewPart part = page.showView(parts[1]);
+                    page.setPartState(page.getReference(part), org.eclipse.ui.IWorkbenchPage.STATE_MAXIMIZED);
+                    display.timerExec(3000, () -> {
+                        Control top = part.getAdapter(Control.class);
+                        Control c = top;
+                        if (c == null) {
+                            try {
+                                Object widget = rcall(rcall(part.getSite(), "getModel"), "getWidget");
+                                c = widget instanceof Control w ? w : null;
+                            } catch (Exception ex) {
+                                c = null;
+                            }
+                        }
+                        Control from = c;
+                        for (int i = 0; i < 4 && from != null && from.getParent() != null; i++) {
+                            from = from.getParent();
+                        }
+                        tree(from, 0);
+                        Shell shell = page.getWorkbenchWindow().getShell();
+                        shotTo(shell, new File(d, "v.png").getPath());
+                        System.out.println("DEMO shown viewtree");
+                    });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    System.out.println("DEMO shown viewtree");
+                }
+            });
+            return;
+        }
+        if (view.equals("menubar")) {
+            // menubar: fills the menus of the menu bar (as opening them would) and prints the
+            // brightness of each entry's icon: light icons belong on dark menus and vice versa
+            display.timerExec(14000, () -> {
+                Shell shell = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+                org.eclipse.swt.widgets.Menu bar = shell.getMenuBar();
+                for (org.eclipse.swt.widgets.MenuItem top : bar.getItems()) {
+                    org.eclipse.swt.widgets.Menu menu = top.getMenu();
+                    if (menu == null) {
+                        continue;
+                    }
+                    menu.notifyListeners(SWT.Show, new org.eclipse.swt.widgets.Event());
+                    for (org.eclipse.swt.widgets.MenuItem item : menu.getItems()) {
+                        Image image = item.getImage();
+                        if (image == null) {
+                            continue;
+                        }
+                        org.eclipse.swt.graphics.ImageData data = image.getImageData(100);
+                        long sum = 0;
+                        int count = 0;
+                        for (int y = 0; y < data.height; y++) {
+                            for (int x = 0; x < data.width; x++) {
+                                if (data.getAlpha(x, y) > 128) {
+                                    org.eclipse.swt.graphics.RGB c = data.palette.getRGB(data.getPixel(x, y));
+                                    sum += (c.red * 299 + c.green * 587 + c.blue * 114) / 1000;
+                                    count++;
+                                }
+                            }
+                        }
+                        System.out.println("MENUICON " + top.getText().replace("&", "") + " > " + item.getText().replace("&", "").split("\t")[0]
+                                + " lum=" + (count == 0 ? -1 : sum / count));
+                    }
+                    menu.notifyListeners(SWT.Hide, new org.eclipse.swt.widgets.Event());
+                }
+                System.out.println("DEMO shown menubar");
             });
             return;
         }
@@ -1629,6 +1795,64 @@ final class IconDump {
                 && !(c instanceof org.eclipse.swt.widgets.Tree)) {
             for (Control child : k.getChildren()) {
                 clips(child, where, out);
+            }
+        }
+    }
+
+    static void tree(Control c, int depth) {
+        if (c == null || depth > 14) {
+            return;
+        }
+        String extra = "";
+        if (c instanceof org.eclipse.swt.custom.CTabFolder f) {
+            extra = " renderer=" + f.getRenderer().getClass().getSimpleName() + " borderVisible=" + f.getBorderVisible()
+                    + " css=" + f.getData("org.eclipse.e4.ui.css.CssClassName") + " model=" + (f.getData("modelElement") != null)
+                    + " items=" + java.util.Arrays.stream(f.getItems()).map(i -> i.getText()).toList();
+        }
+        if (c instanceof org.eclipse.swt.custom.ViewForm v) {
+            extra = " viewform";
+        }
+        if (c instanceof org.eclipse.swt.widgets.Text t) {
+            extra = " text='" + t.getMessage() + "'";
+        }
+        System.out.println("TREE " + "  ".repeat(depth) + c.getClass().getName() + " " + c.getBounds()
+                + ((c.getStyle() & SWT.BORDER) != 0 ? " BORDER" : "") + extra);
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                tree(child, depth + 1);
+            }
+        }
+    }
+
+    /** Prints every CTabItem with the strongest color of its image (which icon it shows). */
+    static void tabColors(Control c) {
+        if (c instanceof org.eclipse.swt.custom.CTabFolder f) {
+            for (org.eclipse.swt.custom.CTabItem item : f.getItems()) {
+                Image image = item.getImage();
+                String color = "none";
+                if (image != null) {
+                    org.eclipse.swt.graphics.ImageData data = image.getImageData(200);
+                    int best = -1;
+                    for (int y = 0; y < data.height; y++) {
+                        for (int x = 0; x < data.width; x++) {
+                            if (data.getAlpha(x, y) < 200) {
+                                continue;
+                            }
+                            org.eclipse.swt.graphics.RGB rgb = data.palette.getRGB(data.getPixel(x, y));
+                            int sat = Math.max(rgb.red, Math.max(rgb.green, rgb.blue)) - Math.min(rgb.red, Math.min(rgb.green, rgb.blue));
+                            if (sat > best) {
+                                best = sat;
+                                color = String.format("#%02x%02x%02x", rgb.red, rgb.green, rgb.blue);
+                            }
+                        }
+                    }
+                }
+                System.out.println("TAB '" + item.getText() + "' " + color + " art=" + FolderIcons.artFor(item.getText()));
+            }
+        }
+        if (c instanceof Composite k) {
+            for (Control child : k.getChildren()) {
+                tabColors(child);
             }
         }
     }
