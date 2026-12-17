@@ -13,6 +13,8 @@
 # 2. Compiles the Java part from src/ (random accent color at startup).
 # 3. Packages the plugin as a JAR into dist/.
 # Optional: ./build.sh install  -> additionally copies the JAR to Eclipse/dropins.
+#           ./build.sh site     -> additionally builds the p2 update site in docs/ (GitHub
+#                                  Pages, Eclipse Marketplace), without the test tool IconDump.
 set -e
 cd "$(dirname "$0")"
 
@@ -92,4 +94,36 @@ if [ "$1" = install ]; then
   cp "dist/$NAME" "$DROPINS/"
   echo "Installed: $DROPINS/$NAME"
   echo "Now restart Eclipse with -clean."
+fi
+
+if [ "$1" = site ]; then
+  ID=de.devprojekte.eclipsestyle
+  JAVA=$(ls -d "$ECLIPSE_HOME"/plugins/org.eclipse.justj.openjdk*/jre/bin/java 2>/dev/null | tail -1)
+  LAUNCHER=$(ls "$ECLIPSE_HOME"/plugins/org.eclipse.equinox.launcher_*.jar | tail -1)
+  WORK=$(mktemp -d)
+  trap 'rm -rf "$WORK"' EXIT
+  mkdir -p "$WORK/src/plugins" "$WORK/src/features" "$WORK/feature"
+  # The plugin without the test tool, and the feature that installs it.
+  cp "dist/$NAME" "$WORK/src/plugins/"
+  zip -q -d "$WORK/src/plugins/$NAME" 'de/devprojekte/eclipsestyle/IconDump*.class'
+  python3 -I tools/fill_feature.py "$VERSION" "$WORK/feature/feature.xml"
+  jar --create --file "$WORK/src/features/$ID.feature_$VERSION.jar" -C "$WORK/feature" feature.xml
+  rm -rf docs && mkdir -p docs
+  REPO="file:$(pwd)/docs"
+  # The p2 publisher of the installed Eclipse, with its own workspace.
+  p2() {
+    "${JAVA:-java}" -jar "$LAUNCHER" -nosplash -consoleLog -data "$WORK/ws" "$@" > "$WORK/p2.log" 2>&1 || {
+      cat "$WORK/p2.log" >&2
+      exit 1
+    }
+  }
+  p2 -application org.eclipse.equinox.p2.publisher.FeaturesAndBundlesPublisher \
+    -metadataRepository "$REPO" -artifactRepository "$REPO" \
+    -metadataRepositoryName "Darker Material Theme" -artifactRepositoryName "Darker Material Theme" \
+    -source "$WORK/src" -compress -publishArtifacts
+  p2 -application org.eclipse.equinox.p2.publisher.CategoryPublisher -metadataRepository "$REPO" \
+    -categoryDefinition "file:$(pwd)/site/category.xml" -categoryQualifier "$ID" -compress
+  sed "s/@VERSION@/$VERSION/g" site/index.html > docs/index.html
+  touch docs/.nojekyll # GitHub Pages: serve the files as they are
+  echo "Update site: docs/ ($ID.feature $VERSION)"
 fi

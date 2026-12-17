@@ -465,6 +465,31 @@ eclipse_style_extention/
 └── THIRD-PARTY-NOTICES.md    font, inspirations and trademarks
 ```
 
+## Installing
+
+In Eclipse: **Help > Install New Software...**, paste this address into **Work with**, select
+**Darker Material Theme** and restart Eclipse at the end:
+
+```
+https://a1eksd.github.io/eclipse_theme_extention/
+```
+
+Then choose **Dark** or **Light** under **Settings > General > Appearance**.
+
+## Publishing a new version
+
+1. Raise `Bundle-Version` in `META-INF/MANIFEST.MF`. Without a new number Eclipse offers no update.
+2. Build the update site. It ends up in `docs/` and contains the plugin without the test tool `IconDump`:
+
+   ```bash
+   ./build.sh site
+   ```
+
+3. Commit and push, including `docs/`. GitHub Pages (branch `main`, folder `/docs`) serves it.
+
+Templates for the feature, the category and the start page as well as the texts for the Eclipse
+Marketplace are in `site/`.
+
 ## Testing locally (macOS)
 
 1. Build and install into Eclipse:
@@ -545,8 +570,9 @@ Then restart Eclipse with `-clean`. The normal Dark theme applies again.
 - **Toolbar and menu icons.** Only functions listed in `icons/icon-map.txt` are replaced; icons of
   other plugins keep their look until a line is added. With
   `-vmargs -Dde.devprojekte.eclipsestyle.dumpicons=/some/folder` the plugin writes every visible
-  icon with its id to that folder after 12 seconds, which helps to add lines. Launch configuration
-  icons in *Run As* and dynamic overlays (e.g. errors on the Problems tab) are not replaced.
+  icon with its id to that folder after 12 seconds, which helps to add lines. Dynamic
+  overlays (e.g. errors on the Problems tab) are not replaced. The dump needs a JAR from
+  `./build.sh install`; the published one does not contain it.
 - **Layout.** The plugin changes colors, fonts, tabs and icons, but not the structure of Eclipse
   (perspectives, menus, toolbar layout).
 

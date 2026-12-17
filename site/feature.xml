@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Template: build.sh replaces the version and license placeholders (license from LICENSE). -->
+<feature id="de.devprojekte.eclipsestyle.feature" label="Darker Material Theme" version="@VERSION@" provider-name="DevProjekte">
+   <description url="https://github.com/A1eksD/eclipse_theme_extention">
+Modern dark and light look for the Eclipse IDE: Material colors, rounded panels, flat controls, new icons and readable syntax colors for Java, ABAP, CDS and SQL. Extends the built-in Dark and Light themes.
+   </description>
+   <copyright>
+Copyright (c) 2026 DevProjekte and contributors
+   </copyright>
+   <license url="https://www.eclipse.org/legal/epl-2.0/">
+@LICENSE@
+   </license>
+   <plugin id="de.devprojekte.eclipsestyle" version="@VERSION@"/>
+</feature>
