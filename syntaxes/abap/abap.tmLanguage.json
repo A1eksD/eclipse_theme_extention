@@ -123,7 +123,19 @@
               "name": "keyword.other.abap"
             },
             "2": {
-              "name": "entity.name.type.abap"
+              "patterns": [
+                {
+                  "include": "#interface"
+                },
+                {
+                  "name": "keyword.operator.abap",
+                  "match": "=>"
+                },
+                {
+                  "name": "entity.name.type.abap",
+                  "match": "[\\w/]+"
+                }
+              ]
             }
           }
         },
@@ -134,9 +146,29 @@
               "name": "keyword.other.abap"
             },
             "2": {
-              "name": "entity.name.function.abap"
+              "patterns": [
+                {
+                  "include": "#interface"
+                },
+                {
+                  "name": "keyword.operator.abap",
+                  "match": "~"
+                },
+                {
+                  "name": "entity.name.function.abap",
+                  "match": "[\\w/]+"
+                }
+              ]
             }
           }
+        },
+        {
+          "include": "#interface"
+        },
+        {
+          "comment": "parameters by naming convention (iv_, is_, it_, io_, ev_, cv_, rv_ ...); not a method called is_..., not a constant co_",
+          "name": "variable.parameter.abap",
+          "match": "(?i)(?<![\\w\\-~>/])(?:[ier][vstorxn]|c[vstr])_\\w+(?!\\w|\\s*\\(|\\s+(?:importing|exporting|changing|returning|redefinition|abstract|final|for\\s+testing)\\b)"
         },
         {
           "name": "keyword.other.abap",
@@ -176,13 +208,22 @@
         },
         {
           "name": "keyword.operator.abap",
-          "match": "->|=>|\\?=|(?<=\\s)(?:\\+=|-=|\\*=|/=|&&|<>|<=|>=|\\*\\*|[=<>+\\-*/&])(?=\\s)|@|#|\\bcond\\b"
+          "match": "->|=>|~|\\?=|(?<=\\s)(?:\\+=|-=|\\*=|/=|&&|<>|<=|>=|\\*\\*|[=<>+\\-*/&])(?=\\s)|@|#|\\bcond\\b"
         },
         {
           "name": "punctuation.terminator.abap",
           "match": "[.,:]"
+        },
+        {
+          "name": "punctuation.section.brackets.abap",
+          "match": "[()\\[\\]]"
         }
       ]
+    },
+    "interface": {
+      "comment": "interfaces by naming convention (if_, zif_, yif_, lif_, ltif_)",
+      "name": "entity.other.inherited-class.interface.abap",
+      "match": "(?i)(?<![\\w\\-/])(?:/\\w+/)?(?:[zyl]|lt)?if_[\\w/]+"
     }
   }
 }

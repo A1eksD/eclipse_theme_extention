@@ -106,6 +106,9 @@ public final class AccentGlow implements IStartup {
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.dialogs"))) {
                 DialogStyle.install(display);
             }
+            if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.sql"))) {
+                SqlTools.install(display);
+            }
             if (!"false".equalsIgnoreCase(System.getProperty("de.devprojekte.eclipsestyle.frames"))) {
                 RoundedFrames.install(display);
             }

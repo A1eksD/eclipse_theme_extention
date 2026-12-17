@@ -261,6 +261,21 @@ class names, method names, `me`/`sy`/`abap_true`. Dark uses the Material colors 
 SAP editors, Light the Material Lighter palette. The colors only
 apply to ABAP, other languages keep their TextMate theme. Without TM4E, nothing changes.
 
+The roles follow the Java colors: keywords and `abap_true`/`abap_false` purple italic, classes and
+types yellow, methods blue, interfaces green italic, parameters orange, operators and brackets light
+blue. A grammar sees only text, so interfaces and parameters are recognized by the usual naming
+convention (`if_`, `zif_`, `lif_` … and `iv_`, `is_`, `it_`, `io_`, `ev_`, `cv_`, `rv_` …); other
+names stay yellow or in the text color. SAP's own editor offers no separate colors for these.
+
+**SQL (Eclipse Data Tools).** The SQL editor of the Data Tools Platform gets the same roles in both
+themes: keywords purple italic, types yellow, functions blue, strings green, comments grey. Its own
+dark colors never apply (its style sheet addresses the preferences with dots instead of dashes), so
+the text stayed black on dark; the Light colors are darkened for contrast on white. `SqlTools.java`
+also lets the query field and the columns of *SQL Results* grow to fit their texts and keeps the
+connection status above the editor readable. Colors you change yourself on
+the SQL editor's *Syntax Coloring* preference page are kept.
+Off with `-Dde.devprojekte.eclipsestyle.sql=false` (sizes only).
+
 Local ABAP files in abapGit format (e.g. from abaplint or abapGit projects) get the icon of their
 object type from the second part of the name: `zcl_konto.clas.abap` and
 `zcl_konto.clas.testclasses.abap` class, `.intf.abap` interface, `.prog.abap` program,
@@ -426,6 +441,7 @@ eclipse_style_extention/
 │   ├── ToolbarHover.java     colored hover and press background; hand cursor on buttons, links, tabs
 │   ├── FolderIcons.java      swaps folder, file and ABAP icons for the ones in icons/
 │   ├── ModernIcons.java      swaps toolbar, view, perspective and menu icons for Codicons
+│   ├── SqlTools.java         sizes in the SQL views of the Data Tools Platform
 │   ├── DialogStyle.java      links without underline, no wizard banners, even group boxes in Dark
 │   └── IconDump.java         debug only: writes all visible icons with their ids to a folder
 ├── fonts/Noto_Sans/          Noto Sans font with its license (OFL.txt)

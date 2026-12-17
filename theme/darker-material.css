@@ -697,6 +697,26 @@ IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
 }
 
 
+/* ########## SQL (Eclipse Data Tools) ##########
+ * Value: bold,italic,strikethrough,underline,system default,r,g,b
+ * Data Tools ships dark colors, but addresses its preferences with dots instead of dashes
+ * (#org.eclipse...), so they never apply and the text stays black on dark. "Identifier" are
+ * the built-in functions.
+ */
+
+IEclipsePreferences#org-eclipse-datatools-sqltools-sqleditor:de-devprojekte-eclipsestyle {
+    preferences:
+        'Keyword=0,1,0,0,0,199,146,234'
+        'Type=0,0,0,0,0,255,203,107'
+        'Identifier=0,0,0,0,0,130,170,255'
+        'Double quoted string=0,0,0,0,0,195,232,141'
+        'Single quoted string=0,0,0,0,0,195,232,141'
+        'Single-line comment=0,1,0,0,0,97,97,97'
+        'Multi-line comment=0,1,0,0,0,97,97,97'
+        'Others=0,0,0,0,0,238,255,255'
+}
+
+
 /* ########## ABAP views ########## */
 
 #AdtViewTextPage * {

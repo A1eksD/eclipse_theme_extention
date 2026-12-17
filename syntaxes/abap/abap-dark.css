@@ -7,14 +7,14 @@
 .comment.block.documentation { color: rgb(97, 97, 97); font-style: italic; }
 .keyword.other.documentation { color: rgb(199, 146, 234); }
 .entity.name.tag { color: rgb(84, 84, 84); }
-.keyword { color: rgb(199, 146, 234); }
+.keyword { color: rgb(199, 146, 234); font-style: italic; }
 .keyword.operator { color: rgb(137, 221, 255); font-style: normal; }
 .keyword.other.pragma { color: rgb(137, 221, 255); font-style: normal; }
 .string { color: rgb(195, 232, 141); }
 .constant.character.escape { color: rgb(137, 221, 255); }
 .punctuation.section.embedded { color: rgb(137, 221, 255); }
 .constant.numeric { color: rgb(247, 140, 108); }
-.constant.language { color: rgb(255, 83, 112); }
+.constant.language { color: rgb(199, 146, 234); font-style: italic; }
 .variable.language { color: rgb(255, 83, 112); font-style: italic; }
 .variable.other.field-symbol { color: rgb(240, 113, 120); }
 .entity.name.type { color: rgb(255, 203, 107); }
@@ -22,3 +22,6 @@
 .entity.name.function { color: rgb(130, 170, 255); }
 .support.function { color: rgb(130, 170, 255); }
 .punctuation.terminator { color: rgb(137, 221, 255); }
+.punctuation.section.brackets { color: rgb(137, 221, 255); }
+.entity.other.inherited-class.interface { color: rgb(195, 232, 141); font-style: italic; }
+.variable.parameter { color: rgb(247, 140, 108); }

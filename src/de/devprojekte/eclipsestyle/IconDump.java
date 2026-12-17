@@ -430,6 +430,67 @@ final class IconDump {
             });
             return;
         }
+        if (view.startsWith("sqlpersp:")) {
+            // sqlpersp:<dir>|<project>/<folder>/<file.sql>: Database Development perspective with the file
+            String[] parts = view.substring(9).split("\\|");
+            File d = new File(parts[0]);
+            d.mkdirs();
+            display.timerExec(12000, () -> {
+                try {
+                    org.eclipse.ui.IWorkbenchPage page = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+                    page.setPerspective(org.eclipse.ui.PlatformUI.getWorkbench().getPerspectiveRegistry()
+                            .findPerspectiveWithId("org.eclipse.datatools.sqltools.sqleditor.perspectives.EditorPerspective"));
+                    page.resetPerspective();
+                    Object root = rcall(rcall(cls("org.eclipse.core.resources", "org.eclipse.core.resources.ResourcesPlugin"),
+                            "getWorkspace"), "getRoot");
+                    Object file = rcall(root, "getFile", new org.eclipse.core.runtime.Path(parts[1]));
+                    rcall(rcall(file, "getProject"), "refreshLocal", 2, null);
+                    page.closeAllEditors(false);
+                    Object editor = cls("org.eclipse.ui.ide", "org.eclipse.ui.ide.IDE")
+                            .getMethod("openEditor", org.eclipse.ui.IWorkbenchPage.class,
+                                    cls("org.eclipse.core.resources", "org.eclipse.core.resources.IFile"), boolean.class)
+                            .invoke(null, page, file, true);
+                    System.out.println("EDITOR " + ((org.eclipse.ui.IEditorPart) editor).getSite().getId());
+                    page.showView("org.eclipse.datatools.sqltools.result.resultView");
+                    display.timerExec(5000, () -> {
+                        Shell shell = org.eclipse.ui.PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+                        ModernIcons.scanNow(shell);
+                        shotTo(shell, new File(d, "p.png").getPath());
+                        Control text = ((org.eclipse.ui.IEditorPart) editor).getAdapter(Control.class);
+                        if (text instanceof org.eclipse.swt.custom.StyledText st) {
+                            for (org.eclipse.swt.custom.StyleRange r : st.getStyleRanges()) {
+                                org.eclipse.swt.graphics.RGB c = r.foreground == null ? null : r.foreground.getRGB();
+                                System.out.println("STYLE '" + st.getText(r.start, r.start + r.length - 1).replace("\n", "\\n") + "' " + c + " " + r.fontStyle);
+                            }
+                            System.out.println("STYLE base " + st.getForeground().getRGB() + " on " + st.getBackground().getRGB());
+                        }
+                        tree(shell, 0);
+                        try {
+                            PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
+                            int[] n = { 0 };
+                            oldControls(shell, "window", d, out, n);
+                            if (text != null && text.getMenu() != null) {
+                                oldMenu(text.getMenu(), "sql editor menu", d, out, n, 0);
+                            }
+                            for (org.eclipse.ui.IViewReference ref : page.getViewReferences()) {
+                                org.eclipse.swt.custom.CTabFolder stack = stackOf(shell, ref.getId());
+                                if (stack != null) {
+                                    contextMenus(stack, "view " + ref.getId(), d, out, n);
+                                }
+                            }
+                            out.close();
+                        } catch (Exception | LinkageError ex) {
+                            ex.printStackTrace();
+                        }
+                        System.out.println("DEMO shown files");
+                    });
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    System.out.println("DEMO shown files");
+                }
+            });
+            return;
+        }
         if (view.startsWith("views:")) {
             // views:<dir>[|from|to]: opens every registered view in turn and lists the images that
             // are still Eclipse's own (tab, toolbar, view menu, context menu), then the main menus.
@@ -442,6 +503,11 @@ final class IconDump {
                     PrintWriter out = new PrintWriter(new File(d, "old.txt"), "UTF-8");
                     org.eclipse.ui.views.IViewDescriptor[] all = org.eclipse.ui.PlatformUI.getWorkbench().getViewRegistry()
                             .getViews();
+                    String only = System.getProperty("de.devprojekte.eclipsestyle.viewfilter");
+                    if (only != null) {
+                        all = java.util.Arrays.stream(all).filter(v -> v.getId().contains(only))
+                                .toArray(org.eclipse.ui.views.IViewDescriptor[]::new);
+                    }
                     int from = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
                     int to = parts.length > 2 ? Math.min(all.length, Integer.parseInt(parts[2])) : all.length;
                     out.println("views " + all.length);
@@ -1800,7 +1866,7 @@ final class IconDump {
     }
 
     static void tree(Control c, int depth) {
-        if (c == null || depth > 14) {
+        if (c == null || depth > 24) {
             return;
         }
         String extra = "";
@@ -1814,6 +1880,15 @@ final class IconDump {
         }
         if (c instanceof org.eclipse.swt.widgets.Text t) {
             extra = " text='" + t.getMessage() + "'";
+        }
+        if (c instanceof org.eclipse.swt.widgets.Label l) {
+            extra = " text='" + l.getText() + "' pref=" + l.computeSize(-1, -1) + " bg=" + l.getBackground().getRGB();
+        }
+        if (c.getLayoutData() != null) {
+            extra += " data=" + c.getLayoutData();
+        }
+        if (c instanceof Composite k && k.getLayout() != null) {
+            extra += " layout=" + k.getLayout();
         }
         System.out.println("TREE " + "  ".repeat(depth) + c.getClass().getName() + " " + c.getBounds()
                 + ((c.getStyle() & SWT.BORDER) != 0 ? " BORDER" : "") + extra);

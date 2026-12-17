@@ -33,3 +33,17 @@ IEclipsePreferences#org-eclipse-ui-workbench:de-devprojekte-eclipsestyle {
         'ACTIVE_HYPERLINK_COLOR=196,106,0'
         'HYPERLINK_COLOR=196,106,0'
 }
+
+/* SQL (Eclipse Data Tools): the light counterpart of the Dark SQL colors in darker-editor.css,
+   darkened so every color reads well on white. */
+IEclipsePreferences#org-eclipse-datatools-sqltools-sqleditor:de-devprojekte-eclipsestyle {
+    preferences:
+        'Keyword=0,1,0,0,0,124,77,255'
+        'Type=0,0,0,0,0,166,98,0'
+        'Identifier=0,0,0,0,0,63,104,168'
+        'Double quoted string=0,0,0,0,0,79,127,31'
+        'Single quoted string=0,0,0,0,0,79,127,31'
+        'Single-line comment=0,1,0,0,0,96,125,139'
+        'Multi-line comment=0,1,0,0,0,96,125,139'
+        'Others=0,0,0,0,0,30,31,34'
+}

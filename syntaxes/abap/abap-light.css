@@ -1,25 +1,28 @@
 /*
  * TextMate colors for local ABAP files (Light), part of the Darker Material plugin (EPL-2.0).
- * Material Lighter palette (the light counterpart of the Dark colors), green and yellow a little
- * darker so they stay readable on white.
+ * Material Lighter palette (the light counterpart of the Dark colors), green, yellow and the cyan
+ * of operators and brackets darker so they stay readable on white.
  * Only used for the scope source.abap (see plugin.xml), other languages keep their theme.
  */
 .comment { color: rgb(144, 164, 174); font-style: italic; }
 .comment.block.documentation { color: rgb(144, 164, 174); font-style: italic; }
 .keyword.other.documentation { color: rgb(124, 77, 255); font-style: italic; }
 .entity.name.tag { color: rgb(176, 190, 197); }
-.keyword { color: rgb(124, 77, 255); }
-.keyword.operator { color: rgb(57, 173, 181); }
-.keyword.other.pragma { color: rgb(57, 173, 181); }
+.keyword { color: rgb(124, 77, 255); font-style: italic; }
+.keyword.operator { color: rgb(0, 108, 120); font-style: normal; }
+.keyword.other.pragma { color: rgb(0, 108, 120); font-style: normal; }
 .string { color: rgb(106, 154, 47); }
-.constant.character.escape { color: rgb(57, 173, 181); }
-.punctuation.section.embedded { color: rgb(57, 173, 181); }
+.constant.character.escape { color: rgb(0, 108, 120); }
+.punctuation.section.embedded { color: rgb(0, 108, 120); }
 .constant.numeric { color: rgb(247, 109, 71); }
-.constant.language { color: rgb(229, 57, 53); }
+.constant.language { color: rgb(124, 77, 255); font-style: italic; }
 .variable.language { color: rgb(229, 57, 53); font-style: italic; }
 .variable.other.field-symbol { color: rgb(229, 57, 53); }
 .entity.name.type { color: rgb(214, 137, 16); }
 .support.type { color: rgb(214, 137, 16); }
 .entity.name.function { color: rgb(97, 130, 184); }
 .support.function { color: rgb(97, 130, 184); }
-.punctuation.terminator { color: rgb(57, 173, 181); }
+.punctuation.terminator { color: rgb(0, 108, 120); }
+.punctuation.section.brackets { color: rgb(0, 108, 120); }
+.entity.other.inherited-class.interface { color: rgb(106, 154, 47); font-style: italic; }
+.variable.parameter { color: rgb(247, 109, 71); }
