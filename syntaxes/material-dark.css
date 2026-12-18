@@ -1,0 +1,88 @@
+/*
+ * Material Darker for all TextMate languages (JSON, JavaScript, HTML, CSS, YAML ...), part of the
+ * Darker Material plugin (EPL-2.0). Same roles and colors as the Java editor.
+ * Assigned to the languages in plugin.xml.
+ */
+.comment { color: rgb(97, 97, 97); font-style: italic; }
+.punctuation.definition.comment { color: rgb(97, 97, 97); font-style: italic; }
+.string { color: rgb(195, 232, 141); font-style: normal; }
+.punctuation.definition.string { color: rgb(195, 232, 141); font-style: normal; }
+.constant.other.symbol { color: rgb(195, 232, 141); font-style: normal; }
+.markup.inserted { color: rgb(195, 232, 141); font-style: normal; }
+.markup.raw.inline { color: rgb(195, 232, 141); font-style: normal; }
+.punctuation { color: rgb(137, 221, 255); font-style: normal; }
+.keyword.operator { color: rgb(137, 221, 255); font-style: normal; }
+.meta.brace { color: rgb(137, 221, 255); font-style: normal; }
+.constant.character.escape { color: rgb(137, 221, 255); font-style: normal; }
+.punctuation.definition.tag { color: rgb(137, 221, 255); font-style: normal; }
+.punctuation.separator { color: rgb(137, 221, 255); font-style: normal; }
+.punctuation.terminator { color: rgb(137, 221, 255); font-style: normal; }
+.string.regexp { color: rgb(137, 221, 255); font-style: normal; }
+.keyword.other.template { color: rgb(137, 221, 255); font-style: normal; }
+.punctuation.section.embedded { color: rgb(137, 221, 255); font-style: normal; }
+.punctuation.definition.template-expression { color: rgb(137, 221, 255); font-style: normal; }
+.keyword { color: rgb(199, 146, 234); font-style: italic; }
+.keyword.control { color: rgb(199, 146, 234); font-style: italic; }
+.storage { color: rgb(199, 146, 234); font-style: italic; }
+.storage.type { color: rgb(199, 146, 234); font-style: italic; }
+.storage.modifier { color: rgb(199, 146, 234); font-style: italic; }
+.keyword.operator.new { color: rgb(199, 146, 234); font-style: italic; }
+.keyword.operator.expression { color: rgb(199, 146, 234); font-style: italic; }
+.keyword.operator.logical.python { color: rgb(199, 146, 234); font-style: italic; }
+.constant.language { color: rgb(199, 146, 234); font-style: italic; }
+.support.type.property-name.json { color: rgb(199, 146, 234); font-style: normal; }
+.support.type.property-name.json.comments { color: rgb(199, 146, 234); font-style: normal; }
+.entity.other.attribute-name { color: rgb(199, 146, 234); font-style: normal; }
+.variable.other.property.toml { color: rgb(199, 146, 234); font-style: normal; }
+.keyword.other.definition.ini { color: rgb(199, 146, 234); font-style: normal; }
+.entity.name.type { color: rgb(255, 203, 107); font-style: normal; }
+.entity.name.class { color: rgb(255, 203, 107); font-style: normal; }
+.entity.other.inherited-class { color: rgb(255, 203, 107); font-style: normal; }
+.support.class { color: rgb(255, 203, 107); font-style: normal; }
+.support.type { color: rgb(255, 203, 107); font-style: normal; }
+.storage.type.java { color: rgb(255, 203, 107); font-style: normal; }
+.storage.type.cs { color: rgb(255, 203, 107); font-style: normal; }
+.entity.name.namespace { color: rgb(255, 203, 107); font-style: normal; }
+.entity.other.attribute-name.class { color: rgb(255, 203, 107); font-style: normal; }
+.entity.name.type.module { color: rgb(255, 203, 107); font-style: normal; }
+.support.type.primitive { color: rgb(255, 203, 107); font-style: normal; }
+.entity.name.function { color: rgb(130, 170, 255); font-style: normal; }
+.support.function { color: rgb(130, 170, 255); font-style: normal; }
+.meta.function-call.generic { color: rgb(130, 170, 255); font-style: normal; }
+.entity.name.command { color: rgb(130, 170, 255); font-style: normal; }
+.markup.underline.link { color: rgb(130, 170, 255); font-style: normal; }
+.entity.name.section { color: rgb(130, 170, 255); font-style: normal; }
+.constant.numeric { color: rgb(247, 140, 108); font-style: normal; }
+.constant.other.color { color: rgb(247, 140, 108); font-style: normal; }
+.keyword.other.unit { color: rgb(247, 140, 108); font-style: normal; }
+.support.constant { color: rgb(247, 140, 108); font-style: normal; }
+.variable.parameter { color: rgb(247, 140, 108); font-style: normal; }
+.constant.other.caps { color: rgb(247, 140, 108); font-style: normal; }
+.entity.other.attribute-name.id { color: rgb(247, 140, 108); font-style: normal; }
+.constant.other.enum { color: rgb(247, 140, 108); font-style: normal; }
+.entity.name.tag { color: rgb(240, 113, 120); font-style: normal; }
+.markup.deleted { color: rgb(240, 113, 120); font-style: normal; }
+.entity.name.tag.yaml { color: rgb(240, 113, 120); font-style: normal; }
+.support.type.property-name.toml { color: rgb(240, 113, 120); font-style: normal; }
+.variable.language { color: rgb(240, 113, 120); font-style: normal; }
+.support.type.property-name { color: rgb(178, 204, 214); font-style: normal; }
+.support.type.property-name.css { color: rgb(178, 204, 214); font-style: normal; }
+.support.type.vendored.property-name { color: rgb(178, 204, 214); font-style: normal; }
+.variable { color: rgb(238, 255, 255); font-style: normal; }
+.variable.other { color: rgb(238, 255, 255); font-style: normal; }
+.variable.other.property { color: rgb(238, 255, 255); font-style: normal; }
+.source.java.storage.modifier.import { color: rgb(238, 255, 255); font-style: normal; }
+.storage.modifier.import { color: rgb(238, 255, 255); font-style: normal; }
+.storage.modifier.package { color: rgb(238, 255, 255); font-style: normal; }
+.storage.type.annotation.name { color: rgb(238, 255, 255); font-style: normal; }
+.meta.object-literal.key { color: rgb(238, 255, 255); font-style: normal; }
+.variable.other.readwrite { color: rgb(238, 255, 255); font-style: normal; }
+.invalid { color: rgb(255, 83, 112); font-style: normal; }
+.markup.bold { font-weight: bold; color: rgb(240, 113, 120); }
+.markup.italic { font-style: italic; color: rgb(240, 113, 120); }
+.markup.heading { font-weight: bold; color: rgb(255, 203, 107); }
+.markup.quote { font-style: italic; }
+.emphasis { font-style: italic; }
+.strong { font-weight: bold; }
+.editor { background-color: rgb(33, 33, 33); color: rgb(238, 255, 255); }
+.editor.lineHighlight { background-color: rgb(40, 40, 40); }

@@ -6,7 +6,7 @@
 -->
 <plugin>
    <!--
-      Darker Material is NOT a theme of its own, but an add-on to Eclipse's
+      Equilux is NOT a theme of its own, but an add-on to Eclipse's
       built-in themes "Dark" and "Light" (same rules, light colors generated
       by tools/light_css.py).
 
@@ -34,7 +34,7 @@
         can be disabled individually with -Dde.devprojekte.eclipsestyle.controls=false
       - folder icons as in IntelliJ (FolderIcons),
         can be disabled individually with -Dde.devprojekte.eclipsestyle.icons=false
-      All at once: Settings > General > Startup and Shutdown > "Darker Material Theme".
+      All at once: Settings > General > Startup and Shutdown > "Equilux Theme".
    -->
    <extension point="org.eclipse.ui.startup">
       <startup class="de.devprojekte.eclipsestyle.AccentGlow"/>
@@ -60,10 +60,176 @@
             path="syntaxes/abap/abap.language-configuration.json"/>
    </extension>
    <extension point="org.eclipse.tm4e.ui.themes">
-      <theme id="de.devprojekte.eclipsestyle.abap.dark" name="Darker Material (ABAP)"
+      <!-- The same roles and colors as the Java editor, see syntaxes/ -->
+      <theme id="de.devprojekte.eclipsestyle.material.dark" name="Equilux Dark" path="syntaxes/material-dark.css" dark="true"/>
+      <theme id="de.devprojekte.eclipsestyle.material.light" name="Equilux Light" path="syntaxes/material-light.css"/>
+      <theme id="de.devprojekte.eclipsestyle.abap.dark" name="Equilux Dark (ABAP)"
             path="syntaxes/abap/abap-dark.css" dark="true"/>
-      <theme id="de.devprojekte.eclipsestyle.abap.light" name="Lighter Material (ABAP)"
+      <theme id="de.devprojekte.eclipsestyle.abap.light" name="Equilux Light (ABAP)"
             path="syntaxes/abap/abap-light.css"/>
+      <!-- All other languages (TM4E Language Pack, Wild Web Developer): the Material colors -->
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="documentation.injection.js.jsx" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="documentation.injection.ts" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="markdown.math.block" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="markdown.math.codeblock" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="markdown.math.inline" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.asp.vb.net" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.batchfile" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.c" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.c.platform" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.clojure" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.coffee" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.cpp" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.cpp.embedded.latex" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.cs" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.css" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.css.less" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.css.scss" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.cuda-cpp" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.dart" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.diff" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.dockerfile" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.dotenv" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.fsharp" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.go" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.groovy" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.hlsl" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.ignore" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.ini" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.java" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.jikespg" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.js" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.js.jsx" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.js.regexp" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.json" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.json.comments" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.json.comments.snippets" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.json.lines" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.julia" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.lua" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.makefile" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.objc" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.objcpp" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.perl" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.perl.6" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.php" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.powershell" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.python" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.r" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.regexp.python" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.rnc" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.rst" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.ruby" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.rust" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.sassdoc" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.shaderlab" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.shell" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.sql" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.swift" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.ts" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.tsx" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.vbnet" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="source.yaml" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.bibtex" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.git-commit" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.git-rebase" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.html.basic" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.html.cshtml" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.html.derivative" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.html.handlebars" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.html.markdown" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.html.markdown.math" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.html.php" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.pug" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.searchResult" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.tex" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.tex.latex" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.tex.markdown_latex_combined" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.xml" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.xml.dtd" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.xml.svg" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.dark" scopeName="text.xml.xsl" whenDark="true"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="documentation.injection.js.jsx" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="documentation.injection.ts" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="markdown.math.block" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="markdown.math.codeblock" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="markdown.math.inline" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.asp.vb.net" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.batchfile" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.c" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.c.platform" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.clojure" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.coffee" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.cpp" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.cpp.embedded.latex" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.cs" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.css" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.css.less" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.css.scss" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.cuda-cpp" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.dart" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.diff" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.dockerfile" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.dotenv" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.fsharp" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.go" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.groovy" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.hlsl" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.ignore" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.ini" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.java" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.jikespg" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.js" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.js.jsx" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.js.regexp" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.json" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.json.comments" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.json.comments.snippets" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.json.lines" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.julia" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.lua" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.makefile" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.objc" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.objcpp" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.perl" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.perl.6" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.php" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.powershell" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.python" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.r" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.regexp.python" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.rnc" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.rst" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.ruby" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.rust" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.sassdoc" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.shaderlab" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.shell" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.sql" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.swift" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.ts" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.tsx" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.vbnet" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="source.yaml" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.bibtex" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.git-commit" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.git-rebase" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.html.basic" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.html.cshtml" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.html.derivative" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.html.handlebars" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.html.markdown" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.html.markdown.math" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.html.php" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.pug" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.searchResult" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.tex" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.tex.latex" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.tex.markdown_latex_combined" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.xml" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.xml.dtd" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.xml.svg" whenDark="false"/>
+      <themeAssociation themeId="de.devprojekte.eclipsestyle.material.light" scopeName="text.xml.xsl" whenDark="false"/>
       <themeAssociation themeId="de.devprojekte.eclipsestyle.abap.dark" scopeName="source.abap" whenDark="true"/>
       <themeAssociation themeId="de.devprojekte.eclipsestyle.abap.light" scopeName="source.abap" whenDark="false"/>
    </extension>

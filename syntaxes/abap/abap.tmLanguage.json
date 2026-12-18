@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "ABAP",
   "scopeName": "source.abap",
-  "comment": "ABAP grammar of the Darker Material plugin (own work, EPL-2.0). For local .abap files; ABAP is case-insensitive.",
+  "comment": "ABAP grammar of the Equilux plugin (own work, EPL-2.0). For local .abap files; ABAP is case-insensitive.",
   "fileTypes": [
     "abap"
   ],

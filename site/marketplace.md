@@ -4,15 +4,17 @@ Copy these into the form at https://marketplace.eclipse.org (Add Content > Solut
 
 | Field | Value |
 |---|---|
-| Title | Darker Material Theme |
+| Title | Equilux – Material Dark & Light Theme |
 | Update site URL | `https://a1eksd.github.io/eclipse_theme_extention/` |
 | Feature ID | `de.devprojekte.eclipsestyle.feature` |
 | Version | 0.20.0 |
 | License | EPL 2.0 |
-| Java | 17 or newer |
+| Java | 21 (required by these Eclipse versions; the plugin alone needs 17) |
+| Eclipse versions | 2026-12 (4.42), 2026-09 (4.41), 2026-06 (4.40), 2026-03 (4.39), 2025-12 (4.38), 2025-09 (4.37), 2025-06 (4.36); add others only after a test |
 | Platform | macOS (Windows and Linux are untested) |
 | Source, support | https://github.com/A1eksD/eclipse_theme_extention |
-| Logo | `site/logo.png` |
+| Logo | upload `site/logo.png`; as a link: `https://raw.githubusercontent.com/A1eksD/eclipse_theme_extention/main/site/logo.png` |
+| RSS feed | leave empty |
 
 ## Short description
 
@@ -21,7 +23,7 @@ readable syntax colors for Java, ABAP, CDS and SQL.
 
 ## Description
 
-Darker Material Theme gives the Eclipse IDE a calm, modern look. It extends Eclipse's built-in Dark
+Equilux Theme gives the Eclipse IDE a calm, modern look. It extends Eclipse's built-in Dark
 and Light themes, so the colors other plugins bring along keep working.
 
 - Material colors for both themes, with a new accent color on every start
@@ -36,5 +38,5 @@ Settings > General > Appearance.
 Developed and tested on macOS. Windows and Linux are untested; native controls keep their system
 style there.
 
-Darker Material Theme is an independent project. It is not affiliated with or endorsed by the
+Equilux Theme is an independent project. It is not affiliated with or endorsed by the
 Eclipse Foundation, SAP or JetBrains.

@@ -3,5 +3,5 @@
    <feature id="de.devprojekte.eclipsestyle.feature">
       <category name="theme"/>
    </feature>
-   <category-def name="theme" label="Darker Material Theme"/>
+   <category-def name="theme" label="Equilux Theme"/>
 </site>

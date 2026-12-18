@@ -1184,7 +1184,7 @@ final class IconDump {
         org.eclipse.swt.graphics.Image image = new org.eclipse.swt.graphics.Image(shell.getDisplay(), size.x, size.y);
         org.eclipse.swt.graphics.GC gc = new org.eclipse.swt.graphics.GC(image);
         try {
-            shell.print(gc);
+            print(shell, gc, image);
         } finally {
             gc.dispose();
         }
@@ -1203,7 +1203,7 @@ final class IconDump {
         org.eclipse.swt.graphics.Image image = new org.eclipse.swt.graphics.Image(shell.getDisplay(), size.x, size.y);
         org.eclipse.swt.graphics.GC gc = new org.eclipse.swt.graphics.GC(image);
         try {
-            shell.print(gc);
+            print(shell, gc, image);
         } finally {
             gc.dispose();
         }
@@ -2607,6 +2607,20 @@ final class IconDump {
             }
         }
         return s;
+    }
+
+    /** Control.print leaves the picture of a window empty in Eclipse 4.38 and older: copy the window instead. */
+    private static void print(Shell shell, org.eclipse.swt.graphics.GC gc, Image image) {
+        if (SWT.getVersion() > 4971) {
+            shell.print(gc);
+            return;
+        }
+        org.eclipse.swt.graphics.GC window = new org.eclipse.swt.graphics.GC(shell);
+        try {
+            window.copyArea(image, 0, 0);
+        } finally {
+            window.dispose();
+        }
     }
 
     private static void save(Image image, String kind, String text, File dir, PrintWriter out, Set<String> seen,

@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: EPL-2.0
  */
 /*******************************************************************************
- * Darker Material - editor and syntax colors
+ * Equilux - editor and syntax colors
  *
  * Eclipse stores editor colors as preferences (RGB "r,g,b"). A theme can set
  * them via CSS. Colors you changed yourself under Preferences > Java > Editor >
@@ -76,7 +76,7 @@ IEclipsePreferences#org-eclipse-ui-editors:de-devprojekte-eclipsestyle {
 IEclipsePreferences#org-eclipse-jdt-ui:de-devprojekte-eclipsestyle {
     preferences:
         'java_default=238,255,255'
-        'java_bracket=238,255,255'
+        'java_bracket=137,221,255'
         'java_operator=137,221,255'
         'java_string=195,232,141'
         'java_keyword=199,146,234'
@@ -138,6 +138,7 @@ IEclipsePreferences#org-eclipse-jdt-ui:de-devprojekte-eclipsestyle {
         'semanticHighlighting.staticField.italic=true'
         'semanticHighlighting.staticFinalField.enabled=true'
         'semanticHighlighting.staticFinalField.color=247,140,108'
+        'semanticHighlighting.staticFinalField.bold=false'
         'semanticHighlighting.staticFinalField.italic=true'
         'semanticHighlighting.localVariable.enabled=true'
         'semanticHighlighting.localVariable.color=238,255,255'

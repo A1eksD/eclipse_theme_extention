@@ -1,4 +1,4 @@
-# Darker Material – IntelliJ-style look for Eclipse
+# Equilux – Material dark and light theme for Eclipse
 
 An Eclipse plugin that brings Eclipse visually close to IntelliJ with the **Material Darker** theme.
 It is not a 1:1 copy but an approximation with the same colors and the same feel.
@@ -16,7 +16,7 @@ Noto Sans and all icons are there in both, each with its own palette.
 | Toolbar and menu icons | light `#CED0D6`, disabled at 60 % opacity | dark `#4C5059`, disabled at 70 % opacity |
 | Folder, file and ABAP icons | `icons/` | `icons/light/` (same drawings, light palette) |
 | Buttons, checkboxes, fields | dark Material | light Material, same orange focus |
-| Editor syntax colors | Material Darker (`css/darker-editor.css`) | Eclipse's own light colors |
+| Editor syntax colors | Material Darker (`css/darker-editor.css`) | Material Lighter, darkened for white (`css/lighter-extra.css`) |
 
 Switch under **Settings > General > Appearance > Theme** and restart Eclipse (Eclipse asks for that
 itself). The theme is read once at startup (`Theme.java`).
@@ -56,7 +56,7 @@ match: purple → pink, blue → violet, green → teal, teal → blue.
 Turning it off without losing the theme:
 - accent color only: start Eclipse with `-vmargs -Dde.devprojekte.eclipsestyle.glow=false`;
 - accent color, flat buttons/fields, font **and** icons: *Settings > General > Startup and Shutdown* →
-  uncheck "Darker Material Theme".
+  uncheck "Equilux Theme".
 
 The code is in `src/de/devprojekte/eclipsestyle/AccentGlow.java`; saturation and brightness of the color
 are set in the constructor of `Painter`.
@@ -267,6 +267,18 @@ blue. A grammar sees only text, so interfaces and parameters are recognized by t
 convention (`if_`, `zif_`, `lif_` … and `iv_`, `is_`, `it_`, `io_`, `ev_`, `cv_`, `rv_` …); other
 names stay yellow or in the text color. SAP's own editor offers no separate colors for these.
 
+**Java.** Classes yellow, methods blue, parameters, constants and numbers orange, strings green,
+operators and brackets cyan, keywords and annotations purple. Eclipse itself colors classes, methods
+and parameters only when it can resolve the names, so files outside a source folder and unresolved
+names stayed white. `JavaColors.java` looks at the text alone and colors what Eclipse leaves plain,
+with the colors of the Java preference page (*Syntax Coloring*).
+Off with `-Dde.devprojekte.eclipsestyle.javacolors=false`.
+
+**JSON, JavaScript, TypeScript, HTML, XML, CSS, YAML and about 70 more** (all TextMate languages of
+TM4E): `syntaxes/material-dark.css` and `syntaxes/material-light.css`, the same roles and colors as
+Java. `plugin.xml` assigns them to each language; a theme you assign yourself in the TextMate
+settings wins.
+
 **SQL (Eclipse Data Tools).** The SQL editor of the Data Tools Platform gets the same roles in both
 themes: keywords purple italic, types yellow, functions blue, strings green, comments grey. Its own
 dark colors never apply (its style sheet addresses the preferences with dots instead of dashes), so
@@ -441,6 +453,7 @@ eclipse_style_extention/
 │   ├── ToolbarHover.java     colored hover and press background; hand cursor on buttons, links, tabs
 │   ├── FolderIcons.java      swaps folder, file and ABAP icons for the ones in icons/
 │   ├── ModernIcons.java      swaps toolbar, view, perspective and menu icons for Codicons
+│   ├── JavaColors.java       colors for classes, methods, parameters in every Java file
 │   ├── SqlTools.java         sizes in the SQL views of the Data Tools Platform
 │   ├── DialogStyle.java      links without underline, no wizard banners, even group boxes in Dark
 │   └── IconDump.java         debug only: writes all visible icons with their ids to a folder
@@ -468,7 +481,7 @@ eclipse_style_extention/
 ## Installing
 
 In Eclipse: **Help > Install New Software...**, paste this address into **Work with**, select
-**Darker Material Theme** and restart Eclipse at the end:
+**Equilux Theme** and restart Eclipse at the end:
 
 ```
 https://a1eksd.github.io/eclipse_theme_extention/
