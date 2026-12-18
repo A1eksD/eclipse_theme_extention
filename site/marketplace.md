@@ -13,7 +13,7 @@ Copy these into the form at https://marketplace.eclipse.org (Add Content > Solut
 | Eclipse versions | 2026-12 (4.42), 2026-09 (4.41), 2026-06 (4.40), 2026-03 (4.39), 2025-12 (4.38), 2025-09 (4.37), 2025-06 (4.36); add others only after a test |
 | Platform | macOS (Windows and Linux are untested) |
 | Source, support | https://github.com/A1eksD/eclipse_theme_extention |
-| Logo | upload `site/logo.png`; as a link: `https://raw.githubusercontent.com/A1eksD/eclipse_theme_extention/main/site/logo.png` |
+| Logo | upload `site/logo-110x80.png` (the size the form asks for) or `site/logo.png`; as a link: `https://raw.githubusercontent.com/A1eksD/eclipse_theme_extention/main/site/logo.png` |
 | RSS feed | leave empty |
 
 ## Short description
