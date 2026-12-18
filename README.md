@@ -1,12 +1,41 @@
 # Equilux – Material dark and light theme for Eclipse
 
 An Eclipse plugin that brings Eclipse visually close to IntelliJ with the **Material Darker** theme.
-It is not a 1:1 copy but an approximation with the same colors and the same feel.
+It is not a 1:1 copy but an approximation with the same colors and the same feel, and it works with
+**both built-in themes, Dark and Light**.
 
-It works with **both built-in themes, Dark and Light**: rounded cards, accent color, flat controls,
-Noto Sans and all icons are there in both, each with its own palette.
+| Dark | Light |
+|:---:|:---:|
+| [![Eclipse with Equilux in the Dark theme](site/dark_mode.png)](site/dark_mode.png) | [![Eclipse with Equilux in the Light theme](site/light_mode.png)](site/light_mode.png) |
 
-### Dark and Light
+*Click a picture to see it in full size. The accent color is a new one on every start.*
+
+## Highlights
+
+- **Rounded panels** with small gaps, flat buttons and fields, modern tabs and dialogs
+- **A new accent color on every start** that fades softly from the top bar through the gaps
+- **Redrawn icons** for toolbars, menus, views, files and folders, in a dark and a light palette
+- **Material syntax colors** for Java, JSON, JavaScript, HTML, CSS, YAML, ABAP, CDS, SQL and more
+- **Nothing to download later**: fonts and icons are included, no online connections
+
+## Installing
+
+1. In Eclipse, open **Help > Install New Software...** and paste this address into **Work with**:
+
+   ```
+   https://a1eksd.github.io/eclipse_theme_extention/
+   ```
+
+2. Select **Equilux Theme**, finish the installation and restart Eclipse.
+3. Choose **Dark** or **Light** under **Settings > General > Appearance**.
+
+Tested on macOS with Eclipse 2025-06 (4.36) to 2026-12 (4.42). Windows and Linux are untested; there,
+buttons, tabs and frames keep the system style.
+
+To remove it, open **Help > About Eclipse IDE > Installation Details**, select **Equilux Theme** and
+click **Uninstall...**.
+
+## Dark and Light
 
 | | Dark | Light |
 |---|---|---|
@@ -474,20 +503,11 @@ eclipse_style_extention/
 ├── theme/
 │   ├── darker-material.css   ← OUTPUT of build.sh (Dark), do not edit by hand
 │   └── lighter-material.css  ← OUTPUT of build.sh (Light), do not edit by hand
+├── site/                     screenshots, logo, Marketplace texts, templates for the update site
+├── docs/                     ← OUTPUT of build.sh site: the public update site (GitHub Pages)
 ├── LICENSE                   Eclipse Public License 2.0
 └── THIRD-PARTY-NOTICES.md    font, inspirations and trademarks
 ```
-
-## Installing
-
-In Eclipse: **Help > Install New Software...**, paste this address into **Work with**, select
-**Equilux Theme** and restart Eclipse at the end:
-
-```
-https://a1eksd.github.io/eclipse_theme_extention/
-```
-
-Then choose **Dark** or **Light** under **Settings > General > Appearance**.
 
 ## Publishing a new version
 
@@ -556,7 +576,7 @@ Then set it under **Settings > General > Appearance > Colors and Fonts > Basic >
 The plugin deliberately does not set this font: if it is not installed, macOS would fall back to a
 font whose characters have different widths.
 
-### Uninstalling
+### Removing a local build
 
 ```bash
 rm /Applications/Eclipse.app/Contents/Eclipse/dropins/de.devprojekte.eclipsestyle_*.jar
